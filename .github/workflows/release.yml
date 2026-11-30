@@ -88,7 +88,7 @@ jobs:
           # roots. Preserve ordinary symlinks, including Kioto sandbox tests.
           for alias in \
             "$HOME/.owl/libs/kioto/kioto@3.1.0" \
-            "$HOME/.owl/libs/mire/mire@2.1.0-beta"; do
+            "$HOME/.owl/libs/mire/mire@2.1.4-beta"; do
             if [ -L "$alias" ]; then rm "$alias"; fi
           done
 

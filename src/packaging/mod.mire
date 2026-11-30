@@ -226,7 +226,7 @@ pub fn artifact_type_to_string: (at :ArtifactType) :str {
 
 // Parse dependencies with source/binary selectionpub fn parse_dependency_spec: (spec :str) :DependencySpec {
 // spec format: "name@version:source" where source is "src", "binary", "auto"
-       e.g., "mire@2.1.0-beta:src" or "mire@2.1.0-beta:binary" or "mire@2.1.0-beta:auto"
+       e.g., "mire@2.1.4-beta:src" or "mire@2.1.4-beta:binary" or "mire@2.1.4-beta:auto"
     set spec_copy = spec :str mut
     set source = "auto" :str mut
     set version = "" :str mut
