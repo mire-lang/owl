@@ -14,7 +14,10 @@ pub extern fn pal_proc_kill: (proc :i64) :i64 lib "c"
 pub extern fn pal_proc_close: (proc :i64) lib "c"
 
 /! File system !/
-pub extern fn pal_fs_read_file: (path :&str) :str lib "c"
+// pal_fs_read_file returns a PAL-owned buffer that the caller releases with
+// pal_free, so it is declared as a pointer here: a string would claim the
+// runtime owns it, and the two allocators are not the same.
+pub extern fn pal_fs_read_file: (path :&str) :ptr lib "c"
 pub extern fn pal_fs_write_file: (path :&str, content :&str) :bool lib "c"
 pub extern fn pal_fs_exists: (path :&str) :bool lib "c"
 pub extern fn pal_fs_mkdir: (path :&str) :bool lib "c"
@@ -43,7 +46,7 @@ pub extern fn rt_build_argv: (cmd :&str, args :vec[str]) :ptr lib "c"
 pub extern fn rt_free_argv: (argv :ptr, argc :i64) lib "c"
 
 /! Vector operations !/
-pub extern fn rt_vec_len: (v :&vec[str]) :i64 lib "c"
+pub extern fn rt_vec_len: (v :vec[str]) :i64 lib "c"
 pub extern fn rt_vec_get_str: (list :&vec[str], index :i64) :str lib "c"
 
 /! Process capture !/
@@ -53,7 +56,7 @@ pub extern fn rt_proc_last_exit: () :i64 lib "c"
 pub extern fn rt_read_tty: () :str lib "c"
 
 /! String/number conversion !/
-pub extern fn rt_string_to_i64: (value :str) :i64 lib "c"
+pub extern fn rt_string_to_i64: (value :&str) :i64 lib "c"
 pub extern fn rt_i64_to_string: (value :i64) :str lib "c"
 
 /! Sandbox policy: authorise owl's own store (~/.owl) as a second root. !/
