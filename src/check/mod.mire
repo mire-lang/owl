@@ -280,13 +280,19 @@ pub fn checkup_toml: () :bool {
         use dasu("  [OK]   [project].description: " + desc)
     }
 
-    set entry = use! util::toml_get("owl.toml" "project" "entry")
+    set configured_entry = use! util::toml_get("owl.toml" "project" "input") :str mut
+    if configured_entry == "" { set configured_entry = use! util::toml_get("owl.toml" "project" "entry") }
+    set entry = use! util::project_entry()
     if entry == "" {
-        use dasu("  [FAIL] [project].entry: missing")
+        use dasu("  [FAIL] project entry: no conventional main file found")
         set ok = false
     } else {
         if fs::exists(entry) {
-            use dasu("  [OK]   [project].entry: " + entry)
+            if configured_entry == "" {
+                use dasu("  [OK]   inferred project entry: " + entry)
+            } else {
+                use dasu("  [OK]   configured project entry: " + entry)
+            }
         } else {
             use dasu("  [FAIL] [project].entry: " + entry + " (not found)")
             set ok = false
@@ -899,6 +905,7 @@ pub fn takes_value: (flag :&str) :bool {
         || flag == "--bundle"
         || flag == "--lib-dir"
         || flag == "--target"
+        || flag == "--runtime"
         || flag == "--config"
         || flag == "--cache-dir"
         || flag == "--error-format"
@@ -943,7 +950,7 @@ pub fn run_tests: (args :&vec[str]) {
     while i < vec::len(args) {
         set a = vec::get::str(args i)
         if use! util::startswith(a "-") {
-            if a == "--target" {
+            if a == "--target" || a == "--runtime" {
                 set i += 1
             } else {
                 set argv = vec::push::str(argv strings::copy(a))

@@ -170,6 +170,13 @@ pub fn ensure_project_dependencies: () :bool {
         use dasu("  dependency resolution failed; compilation was not started")
         return false
     }
+    if !use! lockfile::exists() || !use! lockfile::in_sync() {
+        /! The resolver can finish successfully before the lockfile's canonical
+           manifest digest is visible to the follow-up check (notably for a new
+           project with no dependencies). Normalize once, then require the
+           ordinary consistency check before allowing the compiler to run. !/
+        if !use! lockfile::generate() { return false }
+    }
     return use! lockfile::exists() && use! lockfile::in_sync()
 }
 
@@ -232,8 +239,8 @@ pub fn compile: (args :&vec[str] is_run :bool) {
     set is_proj = use! util::has_project() :bool mut
 
     set n = vec::len(args) :i64 mut
-    set file_idx = 1 :i64 mut
-    set fi = 1 :i64 mut
+    set file_idx = 0 :i64 mut
+    set fi = 2 :i64 mut
     while fi < n {
         set fa = vec::get::str(args fi)
         if !use! util::startswith(fa "-") {
@@ -243,7 +250,9 @@ pub fn compile: (args :&vec[str] is_run :bool) {
         set fi += 1
     }
 
-    set i = 1 :i64 mut
+    /! args includes argv[0] and the subcommand at argv[1]. Parse only the
+       arguments after the subcommand so an omitted path really stays omitted. !/
+    set i = 2 :i64 mut
     set cli_profile = "" :str mut
     set cli_opt = "" :str mut
     set cli_file = "" :str mut
@@ -297,8 +306,9 @@ pub fn compile: (args :&vec[str] is_run :bool) {
         if cli_file == "" {
             if file_idx > 0 && file_idx < n { set cli_file = vec::get::str(args file_idx) }
         }
+        if cli_file == "" { set cli_file = use! util::project_entry() }
         if cli_file == "" {
-            use! util::error_line("OWL0002" "no file specified and no owl.toml found")
+            use! util::error_line("OWL0002" "no input file or conventional main file found")
             exit(1)
         } else {
             set argv = [] :vec[str] mut
@@ -338,16 +348,25 @@ pub fn compile: (args :&vec[str] is_run :bool) {
                     // `owl build <project-dir>` works without changing cwd.
                     set proj_owl_toml = strings::concat(cli_file "/owl.toml")
                     if fs::exists(proj_owl_toml) {
-                        set dir_entry = use! util::toml_get(proj_owl_toml "project" "entry")
+                        set dir_entry = use! util::toml_get(proj_owl_toml "project" "input") :str mut
+                        if dir_entry == "" { set dir_entry = use! util::toml_get(proj_owl_toml "project" "entry") }
+                        if dir_entry == "" {
+                            if fs::exists(cli_file + "/src/main.mire") { set dir_entry = "src/main.mire" }
+                            if dir_entry == "" && fs::exists(cli_file + "/src/main.mr") { set dir_entry = "src/main.mr" }
+                            if dir_entry == "" && fs::exists(cli_file + "/main.mire") { set dir_entry = "main.mire" }
+                            if dir_entry == "" && fs::exists(cli_file + "/main.mr") { set dir_entry = "main.mr" }
+                        }
                         if dir_entry != "" {
                             set slash = strings::concat(cli_file "/")
                             set file = strings::concat(slash dir_entry)
+                        }
                         set dir_output = use! util::toml_get(proj_owl_toml "paths" "output")
                         if dir_output != "" { set out_dir = dir_output :str mut }
                         set dir_cache = use! util::toml_get(proj_owl_toml "paths" "cache")
                         if dir_cache != "" { set cache_dir = dir_cache :str mut }
                     }
                 }
+            }
             }
 
             set profile = use! util::config_required("build" "profile") :str mut
@@ -468,4 +487,3 @@ set artifact = use! util::arg_value(args "--artifact") :str mut
             }
         }
     }
-}

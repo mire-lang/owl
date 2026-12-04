@@ -31,7 +31,7 @@ pub fn run: (args :&vec[str]) {
         if n_val == "" { set n_val = "?" }
         set v_val = use! util::toml_get("owl.toml" "project" "version")
         if v_val == "" { set v_val = "?" }
-        set e_val = use! util::toml_get("owl.toml" "project" "entry")
+        set e_val = use! util::project_entry()
         if e_val == "" { set e_val = "?" }
         set p_val = use! util::toml_get("owl.toml" "build" "profile")
         if p_val == "" { set p_val = "?" }

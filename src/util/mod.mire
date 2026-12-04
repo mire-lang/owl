@@ -607,6 +607,24 @@ pub fn language_version: () :str {
 pub fn has_project: () :bool {
     return fs::exists("owl.toml")
 }
+
+/! Resolve the project entry point. Preserve the historical `input` alias
+   (which takes precedence over `entry`), then discover the conventional Mire
+   entry names. Explicit manifest values are never silently replaced. !/
+pub fn project_entry: () :str {
+    if use! util::has_project() {
+        set input = use! util::toml_get("owl.toml" "project" "input")
+        if input != "" { return input }
+        set entry = use! util::toml_get("owl.toml" "project" "entry")
+        if entry != "" { return entry }
+    }
+    if fs::exists("src/main.mire") { return "src/main.mire" }
+    if fs::exists("src/main.mr") { return "src/main.mr" }
+    if fs::exists("main.mire") { return "main.mire" }
+    if fs::exists("main.mr") { return "main.mr" }
+    return ""
+}
+
 pub fn compiler_cmd: () :str {
     set cmd = "" :str mut
     if use! util::has_project() {
@@ -673,6 +691,14 @@ pub fn run_compiler: (args :vec[str]) :str {
 
 pub fn config_required: (section :str key :str) :str {
     set val = "" :str mut
+    if section == "project" && key == "entry" {
+        set val = use! util::project_entry()
+        if val == "" {
+            use! util::error_line("OWL0003" "no project entry found; expected src/main.mire, src/main.mr, main.mire, or main.mr")
+            exit(1)
+        }
+        return val
+    }
     if use! util::has_project() {
         set s = section
         set k = key

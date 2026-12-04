@@ -9,7 +9,7 @@ pub fn minimal_owl_toml: (name :str) :str {
     set toml = toml + "name = \"" + name + "\"\n"
     set toml = toml + "version = \"0.1.0\"\n"
     set toml = toml + "description = \"\"\n\n"
-    set toml = toml + "entry = \"src/main.mire\"\n\n"
+    set toml = toml + "\n"
     set toml = toml + "[build]\n"
     set toml = toml + "compiler = \"mire\"\n"
     set toml = toml + "profile = \"debug\"\n"

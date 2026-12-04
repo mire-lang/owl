@@ -101,7 +101,6 @@ pub fn allowed_flags: (subcmd :&str) :vec[str] {
         set result = vec::push::str(result "--debug")
         set result = vec::push::str(result "-d")
         set result = vec::push::str(result "-T")
-        set result = vec::push::str(result "-d")
         set result = vec::push::str(result "--opt-level")
         set result = vec::push::str(result "-O")
         set result = vec::push::str(result "--jobs")
@@ -118,6 +117,7 @@ pub fn allowed_flags: (subcmd :&str) :vec[str] {
         set result = vec::push::str(result "--color")
         set result = vec::push::str(result "--config")
         set result = vec::push::str(result "--target")
+        set result = vec::push::str(result "--runtime")
         set result = vec::push::str(result "--no-run")
         set result = vec::push::str(result "--no-warn")
         set result = vec::push::str(result "--no-categorize")
@@ -182,7 +182,8 @@ pub fn allowed_flags: (subcmd :&str) :vec[str] {
         set result = vec::push::str(result "--yes")
         set result = vec::push::str(result "-y")
     } elif subcmd == "load" {
-        // deprecated alias of install; shares install flags
+        set result = vec::push::str(result "--path")
+        set result = vec::push::str(result "-p")
         set result = vec::push::str(result "--target")
         set result = vec::push::str(result "-t")
         set result = vec::push::str(result "--lock")
