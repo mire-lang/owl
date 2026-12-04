@@ -1,3 +1,18 @@
+## [Unreleased]
+
+### Changed
+- `owl build`, `owl run`, and `owl test` discover a conventional entry point
+  when `[project].input` and `[project].entry` are absent. Existing explicit
+  entries and the legacy `input` alias retain their precedence.
+- `owl <command> --help` displays command-specific usage; `owl test --runtime`
+  is accepted and applied through the normalized Mire test configuration.
+- Protocol encoders join encoded field chunks once to reduce copying for
+  messages with repeated fields. Wire format remains unchanged.
+
+### Fixed
+- Pathless project builds and runs now reach the compiler after resolving the
+  default entry point.
+
 ## [1.6.13] - 2026-11-25
 
 ### Changed

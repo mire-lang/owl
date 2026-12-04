@@ -148,17 +148,29 @@ owl build -O s         # optimize for size
 ## `owl load` — Add a dependency
 
 `owl load <name> [version]` adds a package to `[dependencies]` in `owl.toml`.
-Without a version it uses a local path `~/.owl/libs/<name>`; with a version it
-declares a versioned registry dependency. Run `owl install` afterward to resolve
-and install.
+Without a version it uses `~/.owl/libs/<name>`; use `--path` for a local path.
+With a version it declares a versioned registry dependency. Run `owl install`
+afterward to resolve and install.
 
 ```bash
 owl load kioto           # path dep: ~/.owl/libs/kioto
+owl load blu --path ../blu  # local sibling library, from token/
 owl load json 1.2.0      # versioned dep
 owl install              # resolve and install
 ```
 
+`owl build`, `owl run`, and `owl test` can omit the source path. Owl uses the
+manifest's `[project].input` (legacy alias) or `[project].entry` when set;
+otherwise it searches `src/main.mire`, `src/main.mr`, `main.mire`, then
+`main.mr`. The generated manifest leaves the entry unset so this default works
+out of the box. `owl test` still discovers test files under `[paths].tests`.
+
 ## Version History
+
+### Unreleased
+- **Entry point discovery.** `build`, `run`, and `test` use an explicit `[project].input`/`entry` when configured, otherwise discover a conventional `main.mire` or `main.mr`.
+- **Command help is actionable.** `owl <command> --help` now shows command-specific usage, including entry discovery and local dependency paths.
+- **Protocol encoders avoid repeated payload copies.** Repeated protobuf fields are joined from encoded chunks; wire bytes and the protocol schema remain unchanged.
 
 ### v1.6.13 - 2026-11-25
 **Layout, compiler flags and dependency checks**
@@ -219,7 +231,8 @@ owl install              # resolve and install
     main.mire
 ```
 
-The manifest uses `entry = "src/main.mire"`, `sources = "src"`, and the entry
+The manifest uses `sources = "src"`; `entry` is optional and defaults to
+`src/main.mire`, `src/main.mr`, `main.mire`, then `main.mr`. The entry function
 is `pub fn main: ()` (no return type). Build with `owl build`, run with `owl run`.
 
 The entry point can be configured via `[project].entry` or `[project].input` in `owl.toml`:

@@ -28,8 +28,13 @@
 ### `owl build`
 
 ```bash
-owl build [-B <file>] [-d|--debug|-r|--release] [-O <n>] [--lib-dir <path>] [--no-analysis-cache]
+owl build [<file>] [-B <file>] [-d|--debug|-r|--release] [-O <n>] [--lib-dir <path>] [--no-analysis-cache]
 ```
+
+When `<file>` is omitted, Owl uses `[project].input` or `[project].entry` from
+`owl.toml`; if neither is set, it searches `src/main.mire`, `src/main.mr`,
+`main.mire`, and `main.mr` in that order. The same default applies to `owl run`
+and to the executable configuration used by `owl test`.
 
 - `-B <file>` — Build the specified file (same as positional argument)
 - `-d`, `--debug` — Debug build profile (opt-level 0)
@@ -53,7 +58,7 @@ owl run [-R <file>] [-d|--debug|-r|--release] [-O <n>] [-- <args>]
 ## `owl test`
 
 ```bash
-owl test [-T <file>] [--release|-r] [--debug|-d] [--opt-level|-O <n>] [--jobs|-j <n>] [--no-run] [--verbose|-v] [--log] [--no-warn] [--no-categorize] [--cache] [--cache-dir <path>] [--lib-dir|-L <path>] [--config <file>] [--target <triple>] [--runtime <tier>]
+owl test [<file|dir>] [--release|-r] [--debug|-d] [--opt-level|-O <n>] [--jobs|-j <n>] [--no-run] [--verbose|-v] [--log] [--no-warn] [--no-categorize] [--cache] [--cache-dir <path>] [--lib-dir|-L <path>] [--config <file>] [--target <triple>] [--runtime <tier>]
 ```
 
 - `-T <file>` — Test file or directory
@@ -103,11 +108,19 @@ Build metrics.
 
 ## Package commands
 
-### `owl load <name> [version]`
+### `owl load <name> [version] [--path <path>]`
 
 Add a dependency to `[dependencies]` in `owl.toml`. Without a version, uses a
 local path `~/.owl/libs/<name>`. With a version, declares a versioned registry
-dependency. Run `owl install` afterward to resolve and install.
+dependency. Run `owl install` afterward to resolve and install. To use a local
+sibling library from `token/`, pass its path explicitly:
+
+```bash
+owl load blu --path ../blu
+owl install
+```
+
+This edits `token/owl.toml`; it does not copy the library.
 
 ### `owl install <name> [ver]`
 

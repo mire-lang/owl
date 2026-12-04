@@ -21,10 +21,10 @@ describes their current limits and the preferred `owl.lock` workflow.
 ## Quick Start
 
 ```bash
-owl new my-project        # Create src/main.mr, bin/, and owl.toml
+owl new my-project        # Create src/main.mire, bin/, and owl.toml
 cd my-project
-owl build                 # Build the configured entry
-owl run                   # Build and run the configured entry
+owl build                 # Discover and build the project entry
+owl run                   # Discover, build, and run the project entry
 owl --version             # Show version
 ```
 README: no emojis or decorative formatting.
