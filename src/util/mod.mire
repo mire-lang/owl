@@ -106,6 +106,23 @@ pub fn toml_get_from_string: (content :str section :str key :str) :str {
     return val
 }
 
+/! The part of a TOML line before its comment. A `#` inside a quoted string is
+    part of the value, not the start of a comment, so the quotes before it are
+    counted: an odd number means the hash is inside a string. !/
+fn toml_line_without_comment: (line :&str) :str {
+    set hash = strings::index(line "#")
+    if hash < 0 { return strings::copy(line) }
+    set before = strings::substr(line 0 hash)
+    set quotes = 0 :i64 mut
+    set q = 0 :i64 mut
+    while q < strings::len(before) {
+        if strings::char_at(before q) == 34 { set quotes += 1 }
+        set q += 1
+    }
+    if quotes % 2 == 1 { return strings::copy(line) }
+    return strings::copy(before)
+}
+
 /! Reads a TOML array of strings (`key = ["a", "b"]`) from `[section]`.
     Scalar-only `toml_get` cannot express native C sources/libs, so project
     `[c]` entries are read with this helper. Returns an empty vector when the
@@ -144,7 +161,21 @@ pub fn toml_get_array: (file :str section :str key :str) :vec[str] {
     set inner = strings::substr(arr_tail 0 close)
     if strings::trim(inner) == "" { return out }
 
-    set parts = strings::split(inner ",")
+    // A comment inside the array is not a value. The comments are removed
+    // before the array is split: a comment that holds a comma would split a
+    // value in two, and the part that follows the comma would be taken for
+    // one.
+    set inner_lines = strings::split(inner "\n")
+    set clean = "" :str mut
+    set line_index = 0 :i64 mut
+    while line_index < vec::len(inner_lines) {
+        set line = toml_line_without_comment(vec::get::str(inner_lines line_index))
+        if line_index > 0 { set clean = clean + "\n" }
+        set clean = clean + line
+        set line_index += 1
+    }
+
+    set parts = strings::split(clean ",")
     set i = 0 :i64 mut
     while i < vec::len(parts) {
         set item = strings::trim(vec::get::str(parts i)) :str mut
