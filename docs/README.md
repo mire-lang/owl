@@ -1,6 +1,6 @@
-# Owl Documentation v1.6.13
+# Owl Documentation v1.6.14
 
-This is the documentation for Owl v1.6.13+, the package and project manager for the Mire language.
+This is the documentation for Owl v1.6.14+, the package and project manager for the Mire language.
 
 ## Overview
 

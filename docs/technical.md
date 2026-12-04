@@ -1,6 +1,6 @@
 # Owl Technical Notes
 
-## Architecture (v1.6.13)
+## Architecture (v1.6.14)
 
 ### CLI core
 - Entrypoint: `src/main.mire` (slim dispatcher)

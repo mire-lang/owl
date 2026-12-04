@@ -1,4 +1,4 @@
-# Owl v1.6.13
+# Owl v1.6.14
 
 Package and project manager for the [Mire](https://github.com/mire-lang) (Avenys) language.
 Written in Mire, compiled by Avenys.
@@ -167,10 +167,15 @@ out of the box. `owl test` still discovers test files under `[paths].tests`.
 
 ## Version History
 
-### Unreleased
+### v1.6.14 - 2026-12-04
+**Local dependencies, command help and the migrated registry**
+- **`owl load <name> --path <path>`** writes a local dependency into the manifest. A path and a version are refused together, and a name already in the manifest is refused.
 - **Entry point discovery.** `build`, `run`, and `test` use an explicit `[project].input`/`entry` when configured, otherwise discover a conventional `main.mire` or `main.mr`.
-- **Command help is actionable.** `owl <command> --help` now shows command-specific usage, including entry discovery and local dependency paths.
+- **Command help is actionable.** `owl <command> --help` shows that command's usage, including entry discovery and local dependency paths.
 - **Protocol encoders avoid repeated payload copies.** Repeated protobuf fields are joined from encoded chunks; wire bytes and the protocol schema remain unchanged.
+- **The allowlist names the symbols this package reaches**, including its own `util` module and the libsodium calls behind the key categories.
+- **The built-in registry names the branches that carry the migrated code**, and the SQLite pin names the commit whose native settings link.
+- **A comment inside a TOML array no longer swallows the names that follow it.**
 
 ### v1.6.13 - 2026-11-25
 **Layout, compiler flags and dependency checks**

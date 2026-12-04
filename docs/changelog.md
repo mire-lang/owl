@@ -1,4 +1,11 @@
-## [Unreleased]
+## [1.6.14] - 2026-12-04
+
+### Added
+- **`owl load <name> --path <path>`** writes a local dependency into the
+  manifest. A path and a version are two answers to one question, so asking
+  for both is refused; a dependency already in the manifest is refused too.
+  A path with a newline or a quote is rejected because it cannot be written
+  as one manifest line.
 
 ### Changed
 - `owl build`, `owl run`, and `owl test` discover a conventional entry point
@@ -12,6 +19,13 @@
 ### Fixed
 - Pathless project builds and runs now reach the compiler after resolving the
   default entry point.
+- **The allowlist names the symbols this package reaches.** It now covers the
+  package's own `util` module and the libsodium calls behind the key
+  categories.
+- **The built-in registry names the branches that carry the migrated code**,
+  and the SQLite entry pins the commit whose native settings link.
+- **A comment inside a TOML array no longer swallows the names that follow
+  it**, so an allowlist written with comments keeps every name.
 
 ## [1.6.13] - 2026-11-25
 
