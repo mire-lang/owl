@@ -74,8 +74,14 @@ externs = [
   "waitpid", "write",
   # The runtime this package is built against.
   "rt_*",
-  # This package's own helpers.
-  "owl_archive_*", "_externs::exit",
+  # The cryptography of the system, reached through the key categories of the
+  # standard library.
+  "sodium_init", "crypto_hash_sha256", "crypto_hash_sha512",
+  "crypto_sign_verify_detached", "crypto_sign_keypair", "crypto_sign_detached",
+  # This package's own helpers, which live in the library `util`.
+  "toml_get", "toml_set", "has_project", "owl_home_cfg", "mkdir_p",
+  "error_line", "fs_exists", "fs_read", "fs_write",
+  "owl_archive_*",
 ]
 extern-libs = ["c", "util"]
 macros = ["assert", "assert_eq", "assert_ne", "dbg", "trace_i64"]
