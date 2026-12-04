@@ -197,36 +197,38 @@ pub fn c_artifact_payload_is_valid: (payload :&str) :bool {
 pub fn encode_security_policy: (mode :&str, externs :&vec[str], external_libraries :&vec[str], macros :&vec[str], allowed_builtins :&vec[str], allow_unsafe :i64, allow_assembly :i64) :str {
     if (allow_unsafe != 0 && allow_unsafe != 1) || (allow_assembly != 0 && allow_assembly != 1) { return "" }
     if use! wire::is_valid_utf8(mode) == false || use! messages::strings_are_valid_utf8(externs) == false || use! messages::strings_are_valid_utf8(external_libraries) == false || use! messages::strings_are_valid_utf8(macros) == false || use! messages::strings_are_valid_utf8(allowed_builtins) == false { return "" }
-    set payload = "" :str mut
-    if mode != "" { set payload = strings::concat(payload use! wire::write_string_field(1 mode)) }
+    /! Join encoded chunks once; repeated concatenation recopies the growing
+       payload for policies with many externs or macros. !/
+    set parts = [] :vec[str] mut
+    if mode != "" { set parts = vec::push::str(parts use! wire::write_string_field(1 mode)) }
 
     set item_index = 0 mut
     while item_index < vec::len(externs) {
         set item = vec::get::str(externs item_index)
-        set payload = strings::concat(payload use! wire::write_string_field(2 item))
+        set parts = vec::push::str(parts use! wire::write_string_field(2 item))
         set item_index = item_index + 1
     }
     set item_index = 0
     while item_index < vec::len(external_libraries) {
         set item = vec::get::str(external_libraries item_index)
-        set payload = strings::concat(payload use! wire::write_string_field(3 item))
+        set parts = vec::push::str(parts use! wire::write_string_field(3 item))
         set item_index = item_index + 1
     }
     set item_index = 0
     while item_index < vec::len(macros) {
         set item = vec::get::str(macros item_index)
-        set payload = strings::concat(payload use! wire::write_string_field(4 item))
+        set parts = vec::push::str(parts use! wire::write_string_field(4 item))
         set item_index = item_index + 1
     }
     set item_index = 0
     while item_index < vec::len(allowed_builtins) {
         set item = vec::get::str(allowed_builtins item_index)
-        set payload = strings::concat(payload use! wire::write_string_field(5 item))
+        set parts = vec::push::str(parts use! wire::write_string_field(5 item))
         set item_index = item_index + 1
     }
-    if allow_unsafe != 0 { set payload = strings::concat(payload use! wire::write_varint_field(6 allow_unsafe)) }
-    if allow_assembly != 0 { set payload = strings::concat(payload use! wire::write_varint_field(7 allow_assembly)) }
-    return payload
+    if allow_unsafe != 0 { set parts = vec::push::str(parts use! wire::write_varint_field(6 allow_unsafe)) }
+    if allow_assembly != 0 { set parts = vec::push::str(parts use! wire::write_varint_field(7 allow_assembly)) }
+    return strings::join(parts "")
 }
 
 pub fn encode_compile_request: (protocol_version :i64, request_id :&str, entry :&str, load_policy :&str, manifest_entries :&vec[str], c_artifacts :&vec[str], security_policy :&str, flags :&vec[str], artifact :&str, target :&str, cache_directory :&str, output_directory :&str) :str {
@@ -248,65 +250,66 @@ pub fn encode_compile_request: (protocol_version :i64, request_id :&str, entry :
         if use! messages::c_artifact_payload_is_valid(artifact_payload) == false { return "" }
         set validation_index = validation_index + 1
     }
-    set payload = use! wire::write_varint_field(1 protocol_version) mut
-    if request_id != "" { set payload = strings::concat(payload use! wire::write_string_field(2 request_id)) }
-    if entry != "" { set payload = strings::concat(payload use! wire::write_string_field(3 entry)) }
+    set parts = [] :vec[str] mut
+    set parts = vec::push::str(parts use! wire::write_varint_field(1 protocol_version))
+    if request_id != "" { set parts = vec::push::str(parts use! wire::write_string_field(2 request_id)) }
+    if entry != "" { set parts = vec::push::str(parts use! wire::write_string_field(3 entry)) }
 
     // Empty nested messages still carry presence in the canonical Rust codec.
-    set payload = strings::concat(payload use! wire::write_bytes_field(4 load_policy))
+    set parts = vec::push::str(parts use! wire::write_bytes_field(4 load_policy))
     set item_index = 0 mut
     while item_index < vec::len(manifest_entries) {
         set nested_message = vec::get::str(manifest_entries item_index)
-        set payload = strings::concat(payload use! wire::write_bytes_field(5 nested_message))
+        set parts = vec::push::str(parts use! wire::write_bytes_field(5 nested_message))
         set item_index = item_index + 1
     }
     set item_index = 0
     while item_index < vec::len(c_artifacts) {
         set nested_message = vec::get::str(c_artifacts item_index)
-        set payload = strings::concat(payload use! wire::write_bytes_field(6 nested_message))
+        set parts = vec::push::str(parts use! wire::write_bytes_field(6 nested_message))
         set item_index = item_index + 1
     }
-    set payload = strings::concat(payload use! wire::write_bytes_field(7 security_policy))
+    set parts = vec::push::str(parts use! wire::write_bytes_field(7 security_policy))
     set item_index = 0
     while item_index < vec::len(flags) {
         set flag = vec::get::str(flags item_index)
-        set payload = strings::concat(payload use! wire::write_string_field(8 flag))
+        set parts = vec::push::str(parts use! wire::write_string_field(8 flag))
         set item_index = item_index + 1
     }
-    if artifact != "" { set payload = strings::concat(payload use! wire::write_string_field(9 artifact)) }
-    if target != "" { set payload = strings::concat(payload use! wire::write_string_field(10 target)) }
-    if cache_directory != "" { set payload = strings::concat(payload use! wire::write_string_field(11 cache_directory)) }
-    if output_directory != "" { set payload = strings::concat(payload use! wire::write_string_field(12 output_directory)) }
-    return payload
+    if artifact != "" { set parts = vec::push::str(parts use! wire::write_string_field(9 artifact)) }
+    if target != "" { set parts = vec::push::str(parts use! wire::write_string_field(10 target)) }
+    if cache_directory != "" { set parts = vec::push::str(parts use! wire::write_string_field(11 cache_directory)) }
+    if output_directory != "" { set parts = vec::push::str(parts use! wire::write_string_field(12 output_directory)) }
+    return strings::join(parts "")
 }
 
 pub fn encode_compile_response: (request_id :&str, status :i64, output_path :&str, errors :&vec[str], warnings :&vec[str]) :str {
     if status != 1 && status != 2 { return "" }
     if use! wire::is_valid_utf8(request_id) == false || use! wire::is_valid_utf8(output_path) == false || use! messages::strings_are_valid_utf8(errors) == false || use! messages::strings_are_valid_utf8(warnings) == false { return "" }
 
-    set payload = "" :str mut
+    set parts = [] :vec[str] mut
     if request_id != "" {
-        set payload = strings::concat(payload use! wire::write_string_field(1 request_id))
+        set parts = vec::push::str(parts use! wire::write_string_field(1 request_id))
     }
-    set payload = strings::concat(payload use! wire::write_varint_field(2 status))
+    set parts = vec::push::str(parts use! wire::write_varint_field(2 status))
     if output_path != "" {
-        set payload = strings::concat(payload use! wire::write_string_field(3 output_path))
+        set parts = vec::push::str(parts use! wire::write_string_field(3 output_path))
     }
 
     set error_index = 0 mut
     while error_index < vec::len(errors) {
         set error_message = vec::get::str(errors error_index)
-        set payload = strings::concat(payload use! wire::write_string_field(4 error_message))
+        set parts = vec::push::str(parts use! wire::write_string_field(4 error_message))
         set error_index = error_index + 1
     }
 
     set warning_index = 0 mut
     while warning_index < vec::len(warnings) {
         set warning_message = vec::get::str(warnings warning_index)
-        set payload = strings::concat(payload use! wire::write_string_field(5 warning_message))
+        set parts = vec::push::str(parts use! wire::write_string_field(5 warning_message))
         set warning_index = warning_index + 1
     }
-    return payload
+    return strings::join(parts "")
 }
 
 // Return the offset after an encoded field value, or -1 for malformed input.

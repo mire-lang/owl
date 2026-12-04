@@ -11,7 +11,8 @@ fields, and a varint length prefix. Frames are limited to 64 MiB; a zero-length
 frame closes the session. Unknown fields with supported wire types are
 skipped. Unsupported wire types, malformed lengths, invalid UTF-8 in strings,
 unknown protocol versions, and unknown response statuses are rejected by the
-message decoders.
+message decoders. Encoders collect field chunks and join once, avoiding repeated
+copies as repeated fields grow without changing the protobuf wire bytes.
 
 The files in `golden/` are canonical protobuf payloads without frame prefixes.
 The Rust Avenys codec keeps matching versioned fixtures. Tests check that Owl
