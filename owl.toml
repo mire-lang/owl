@@ -58,5 +58,27 @@ kioto = { path = "~/.owl/libs/kioto" }
 mire = { path = "~/.owl/libs/mire" }
 crypto = { path = "./src/crypto" }
 
+[security]
+mode = "strict"
+externs = [
+  # The platform layer (`mire::pal`) is compiled into every program that uses
+  # it, so the C calls it makes are part of this package's own surface.
+  "accept", "accept4", "access", "bind", "chdir", "chmod", "clock_gettime",
+  "close", "closedir", "connect", "dup", "dup2", "__errno_location", "execvp",
+  "_exit", "exit", "fdopendir", "fork", "free", "freeaddrinfo", "getaddrinfo",
+  "getcwd", "getenv", "geteuid", "getpid", "getrandom", "isatty", "kill",
+  "listen", "lseek", "malloc", "memcpy", "memset", "mkdir", "mmap", "munmap",
+  "nanosleep", "open", "openat", "opendir", "pipe", "poll", "pthread_join",
+  "read", "readdir", "realloc", "realpath", "recv", "recvfrom", "rename",
+  "rmdir", "send", "sendto", "setsockopt", "socket", "unlink", "unlinkat",
+  "waitpid", "write",
+  # The runtime this package is built against.
+  "rt_*",
+  # This package's own helpers.
+  "owl_archive_*", "_externs::exit",
+]
+extern-libs = ["c", "util"]
+macros = ["assert", "assert_eq", "assert_ne", "dbg", "trace_i64"]
+
 ["owl@lock"]
 version = "3"
