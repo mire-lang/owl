@@ -16,6 +16,9 @@ pub fn minimal_owl_toml: (name :str) :str {
     set toml = toml + "opt-level = \"0\"\n"
     set toml = toml + "artifact = \"bin\"\n"
     set toml = toml + "runtime = \"minimal\"\n\n"
+    // `owl load` writes into this section; a new project that lacks it cannot
+    // take a dependency until the author adds the header by hand.
+    set toml = toml + "[dependencies]\n\n"
     set toml = toml + "[paths]\n"
     set toml = toml + "sources = \"src\"\n"
     set toml = toml + "tests = \"tests\"\n"

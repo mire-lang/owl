@@ -19,6 +19,9 @@
 ### Fixed
 - Pathless project builds and runs now reach the compiler after resolving the
   default entry point.
+- **A new project can take a dependency.** The manifest `owl new` writes
+  carries an empty `[dependencies]` section, so `owl load` has somewhere to
+  write the dependency it adds.
 - **The allowlist names the symbols this package reaches.** It now covers the
   package's own `util` module and the libsodium calls behind the key
   categories.

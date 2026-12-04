@@ -175,6 +175,7 @@ out of the box. `owl test` still discovers test files under `[paths].tests`.
 - **Protocol encoders avoid repeated payload copies.** Repeated protobuf fields are joined from encoded chunks; wire bytes and the protocol schema remain unchanged.
 - **The allowlist names the symbols this package reaches**, including its own `util` module and the libsodium calls behind the key categories.
 - **The built-in registry names the branches that carry the migrated code**, and the SQLite pin names the commit whose native settings link.
+- **A new project can take a dependency.** The manifest `owl new` writes carries an empty `[dependencies]` section, so `owl load` has somewhere to write the dependency it adds.
 - **A comment inside a TOML array no longer swallows the names that follow it.**
 
 ### v1.6.13 - 2026-11-25
