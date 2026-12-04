@@ -48,7 +48,12 @@ jobs:
           sudo install -m 0755 /tmp/compiler/mire /usr/local/bin/mire
           sudo mkdir -p /usr/local/lib/mire
           sudo cp -r /tmp/compiler/runtime /usr/local/lib/mire/runtime
-          sudo cp -r /tmp/compiler/pal /usr/local/lib/mire/pal
+          # The platform layer is part of the standard library now, so a
+          # runtime that still ships one is the exception rather than the
+          # rule.
+          if [ -d /tmp/compiler/pal ]; then
+            sudo cp -r /tmp/compiler/pal /usr/local/lib/mire/pal
+          fi
           mire --version
 
       - name: Install build prerequisites + libsodium (for bundling)
@@ -65,19 +70,23 @@ jobs:
           echo "/usr/lib/llvm-22/bin" >> "$GITHUB_PATH"
           sudo ln -sf /usr/lib/llvm-22/bin/llc /usr/bin/llc
 
+      # The standard library comes from the branch that publishes every
+      # platform category under its `pal_` name (pull request 7), and Kioto
+      # from the branch that calls the platform layer of the standard
+      # library instead of the runtime (pull request 5).
       - name: Fetch Kioto API used by the Owl test suite
         uses: actions/checkout@v4
         with:
           repository: mire-lang/Kioto
           path: kioto-src
-          ref: 867dc915dde104a094a3ac72826e6a0d8f06effb
+          ref: Kioto-V3.0.0
 
       - name: Fetch Mire stdlib API used by the Owl test suite
         uses: actions/checkout@v4
         with:
           repository: mire-lang/mire-lib
           path: mire-src
-          ref: 1378eaa6c6c565c12e9ba5a2f975631e5599d046
+          ref: feature/pal-handle-table
 
       - name: Setup owl dependency paths
         run: |

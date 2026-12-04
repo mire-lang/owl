@@ -55,12 +55,17 @@ jobs:
         run: |
           # Official branches only. The previous pin cloned a personal
           # Kioto fork and a mire-lib branch (pr/1.0.0) that does not exist,
-          # so the job failed before it could decode anything. The standard
-          # library comes from its release branch: `main` still carries
-          # 2.1.0-beta, whose `rt_vecs_unique` has no return type.
-          git clone --depth 1 -b main \
+          # so the job failed before it could decode anything.
+          #
+          # The standard library comes from the branch that publishes every
+          # platform category under its `pal_` name: `main` carries the
+          # platform layer, but the `pal_` aliases are on the branch of
+          # pull request 7. Kioto comes from the branch of pull request 5,
+          # which is the one that calls the platform layer of the standard
+          # library instead of the runtime.
+          git clone --depth 1 -b Kioto-V3.0.0 \
             https://github.com/mire-lang/Kioto.git kioto-src
-          git clone --depth 1 -b release/2.1.4-beta \
+          git clone --depth 1 -b feature/pal-handle-table \
             https://github.com/mire-lang/mire-lib.git mire-src
           mkdir -p "$HOME/.owl/libs-beta"
           cp -a kioto-src "$HOME/.owl/libs-beta/kioto"
