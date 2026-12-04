@@ -14,9 +14,9 @@ pub fn help: () {
     use dasu("Usage: owl <command> [flags]")
     use dasu("")
     use dasu("Build commands:")
-    use dasu("  build  -B  [file]  [-d|--debug|-r|--release] [-O <n>]")
-    use dasu("  run    -R  [file]  [-d|--debug|-r|--release] [-O <n>] [-- <args>]")
-    use dasu("  test   -T  [file]  [--log] [--verbose] [--no-run]")
+    use dasu("  build  [file]  [-d|--debug|-r|--release] [-O <n>] [--lib-dir <path>]")
+    use dasu("  run    [file]  [-d|--debug|-r|--release] [-O <n>] [-- <args>]")
+    use dasu("  test   [file|dir]  [-d|--debug|-r|--release] [-O <n>] [-j <n>] [--no-run]")
     use dasu("  check  -K         validate dependencies, loads and ABI")
     use dasu("  debug  -D  [file]  [--tokens|-t] [--ast|-p] [--ir] [--run|-r]   compiler introspection (tokens/ast/ir)")
     use dasu("")
@@ -56,8 +56,10 @@ pub fn command: (name :str) {
         use dasu("  --target=d|r    install debug or release compiler target")
         use dasu("  -l, --list      list registry packages")
     } else { if name == "load" {
-        use dasu("Usage: owl load <package> [--path <path>]")
-        use dasu("  Adds a dependency to owl.toml; it does not install it.")
+        use dasu("Usage: owl load <name> [version] [--path <path>]")
+        use dasu("  Without version/path, uses ~/.owl/libs/<name>.")
+        use dasu("  --path, -p     use a local project-relative or absolute path.")
+        use dasu("  This edits owl.toml; run 'owl install' to resolve it.")
     } else { if name == "reg" {
         use dasu("Usage: owl reg <add|list|sync|remove> [value]")
         use dasu("  Registry data is stored under ~/.owl/reg.")
@@ -77,9 +79,16 @@ pub fn command: (name :str) {
         use dasu("  --ir            print lowered IR")
         use dasu("  --run           execute the debug build")
     } else { if name == "run" {
-        use dasu("Usage: owl run [file] [--debug|--release] [-- <program args>]")
+        use dasu("Usage: owl run [file] [--debug|--release] [-O <level>] [-- <program args>]")
+        use dasu("If file is omitted, use project input/entry or discover the conventional main file.")
     } else { if name == "build" {
-        use dasu("Usage: owl build [file] [--debug|--release] [-O <level>]")
+        use dasu("Usage: owl build [file] [--debug|--release] [-O <level>] [--lib-dir <path>]")
+        use dasu("If file is omitted, use project input/entry or discover the conventional main file.")
+        use dasu("Search order: src/main.mire, src/main.mr, main.mire, main.mr.")
+    } else { if name == "test" {
+        use dasu("Usage: owl test [file|dir] [--debug|--release] [-O <level>] [-j <jobs>] [--no-run]")
+        use dasu("Test files come from [paths].tests; the project entry is inferred when omitted.")
+        use dasu("Extra options: --verbose, --log, --no-warn, --no-categorize, --cache-dir <path>, --lib-dir <path>, --runtime <tier>.")
     } else { if name == "gc" {
         use dasu("Usage: owl gc [--dry-run] [--all]")
     } else { if name == "profile" {

@@ -84,14 +84,48 @@ fn deps_tree: () {
 
 fn cmd_load: (args :&vec[str]) {
     set n = vec::len(args)
-    if n < 3 {
-        use dasu("Usage: owl load <name> [version]")
+    set name = "" :str mut
+    set ver = "" :str mut
+    set path = "" :str mut
+    set has_path = false :bool mut
+    set i = 2 :i64 mut
+    while i < n {
+        set arg = vec::get::str(args i)
+        if arg == "--path" || arg == "-p" {
+            set has_path = true
+            if i + 1 < n {
+                set i += 1
+                set path = vec::get::str(args i)
+            }
+        } else {
+            if !use! util::startswith(arg "-") {
+                if name == "" { set name = arg } else { if ver == "" { set ver = arg } }
+            }
+        }
+        set i += 1
+    }
+    if name == "" {
+        use dasu("Usage: owl load <name> [version] [--path <path>]")
         return
     }
-    set name = use! vec::get::str(args 2)
-    set ver = use! vec::get::str(args 3)
+    if path != "" && ver != "" {
+        use dasu("  [FAIL] choose either a version or --path, not both")
+        return
+    }
+    if has_path && path == "" {
+        use dasu("  [FAIL] --path requires a path value")
+        return
+    }
+    if path != "" && (use! strings::contains(path "\n") || use! strings::contains(path "\r") || use! strings::contains(path "\"")) {
+        use dasu("  [FAIL] dependency path must be a single-line TOML string")
+        return
+    }
     if !use! util::has_project() {
         use dasu("  [FAIL] no owl.toml found")
+        return
+    }
+    if use! deps::dep_exists(name) {
+        use dasu("  [FAIL] dependency '" + name + "' already exists in owl.toml")
         return
     }
     set c = fs::read("owl.toml")
@@ -106,16 +140,24 @@ fn cmd_load: (args :&vec[str]) {
     set before = strings::substr(c 0 insert_pos)
     set after = strings::substr(c insert_pos rem2)
     set dep_line = name + " = { version = \"" + ver + "\" }" :str mut
-    if ver == "" {
+    if path != "" {
+        set dep_line = name + " = { path = \"" + path + "\" }"
+    } else {
+        if ver == "" {
         set dep_line = name + " = { path = \"~/.owl/libs/" + name + "\" }"
+        }
     }
     set new_c = before + "\n" + dep_line + after
     use fs::write("owl.toml" new_c)
     use dasu("  [OK]   added '" + name + "' to [dependencies]")
-    if ver != "" {
-        use dasu("         version = " + ver)
+    if path != "" {
+        use dasu("         path = " + path)
     } else {
-        use dasu("         path = ~/.owl/libs/" + name)
+        if ver != "" {
+        use dasu("         version = " + ver)
+        } else {
+            use dasu("         path = ~/.owl/libs/" + name)
+        }
     }
     use dasu("  run 'owl install' to resolve and install")
 }
@@ -134,9 +176,13 @@ pub fn main: () {
         return
     }
     set cmd = use! vec::get::str(args 1)
-// 'owl <subcommand> --help' asks for usage, not for that subcommand to run.
+// `owl <subcommand> --help` asks for command usage; top-level help remains global.
     if use! args::flag::has(args "--help") || use! args::flag::has(args "-h") {
-        use! ui::help()
+        if cmd == "--help" || cmd == "-h" {
+            use! ui::help()
+        } else {
+            use! ui::command(cmd)
+        }
         return
     }
 // Validate flags for the subcommand before dispatching.
