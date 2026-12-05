@@ -93,7 +93,7 @@ curl -fsSL https://raw.githubusercontent.com/mire-lang/Avenys-rust/main/install/
 | | `install --prune` | Install and prune unused dependencies |
 | | `deps --prune` | Remove unused dependencies from owl.toml |
 | `-e` | `export [--check\|--dry-run]` | Package and sign |
-| | `gc` | Garbage collect orphaned packages |
+| | `gc [--dry-run] [--yes\|-y] [--stale]` | Audit the package store for broken and orphaned packages |
 | | `upgrade [--yes]` | Self-update owl from source |
 
 ### `owl clean`
@@ -116,6 +116,26 @@ owl clean                 # report what would go
 owl clean --cache         # report the caches only
 owl clean --cache --yes   # delete the caches
 owl clean --global        # report the global store caches
+```
+
+### `owl gc`
+
+Audits the package store (`~/.owl/libs`) and reports broken packages and
+orphaned dependencies. Like `owl clean`, it is a dry-run unless `--yes` is
+given.
+
+| Category | Meaning |
+|----------|---------|
+| `[broken]` | The install has no `owl.toml`, no `[project] entry`, or its entry file is missing. Unusable. |
+| `[dangling]` | The active `<pkg>` symlink points at something that no longer exists. |
+| `[orphan]` | A valid `<pkg>@<ver>` install that no active symlink points at. |
+| `[stale]` | A valid install superseded by a newer active version. Kept by default; add `--stale` to remove it too. |
+| `[dep-orphan]` | An install declares a dependency path that is no longer in the store. |
+
+```bash
+owl gc                # report
+owl gc --yes          # remove what was reported
+owl gc --stale --yes  # also remove superseded versions
 ```
 
 ### Global

@@ -551,6 +551,29 @@ pub fn expand_home: (path :&str) :str {
     return strings::copy(path)
 }
 
+/! Last path component of a path, without the trailing slash. Used to name an
+   install directory in diagnostics. !/
+pub fn basename: (path :&str) :str {
+    set trimmed = strings::trim(path)
+    set len_v = strings::len(trimmed) :i64 mut
+    if len_v == 0 { return "" }
+    if strings::char_at(trimmed len_v - 1) == 47 {
+        set len_v = len_v - 1
+        if len_v == 0 { return "" }
+    }
+    set slash = -1 :i64 mut
+    set i = len_v - 1 :i64 mut
+    while i >= 0 {
+        if strings::char_at(trimmed i) == 47 {
+            set slash = i
+            break
+        }
+        set i -= 1
+    }
+    if slash < 0 { return strings::substr(trimmed 0 len_v) }
+    return strings::substr(trimmed slash + 1 len_v - slash - 1)
+}
+
 pub fn owl_home_cache_tarballs: () :str {
     return use! util::owl_home() + "/cache/tarballs"
 }

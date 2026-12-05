@@ -1,0 +1,100 @@
+// owl tool test: owl gc classifies the package store and honours --yes.
+load kioto::strings
+load kioto::fs
+load mire::vec
+load kioto::proc
+load kioto::env
+
+/! Absolute path to the owl binary under test. !/
+fn owl_bin_path: () :str {
+    set owl_bin = env::var("OWL_BIN") :str mut
+    if owl_bin != "" { return owl_bin }
+    set cwd = env::var("PWD") :str mut
+    if cwd == "" { return "bin/debug/main" }
+    return strings::concat(cwd "/bin/debug/main")
+}
+
+/! Runs `owl gc <arg>` and returns the combined output. !/
+fn run_gc: (owl_bin :str arg :str) :str {
+    set cmd = [] :vec[str] mut
+    set cmd = vec::push::str(cmd "-c")
+    set c1 = strings::concat(owl_bin " gc ")
+    set c2 = strings::concat(c1 arg)
+    set cmd = vec::push::str(cmd strings::concat(c2 " 2>&1"))
+    return proc::run::output("sh" cmd)
+}
+
+@[test]
+pub fn owl_gc_is_dry_run_by_default: () :bool {
+    set owl_bin = use! owl_bin_path()
+
+    set out = use! run_gc(owl_bin "")
+    use dasu("GC_DRY_OUT=" + out)
+
+    /! The default run must only report. !/
+    if !strings::contains(out "dry run") { return false }
+    if !strings::contains(out "gc:") { return false }
+    return true
+}
+
+@[test]
+pub fn owl_gc_reports_classification: () :bool {
+    set owl_bin = use! owl_bin_path()
+
+    set out = use! run_gc(owl_bin "--dry-run")
+    use dasu("GC_CLASSIFY_OUT=" + out)
+
+    /! The summary must break the findings down by category. !/
+    if !strings::contains(out "broken") { return false }
+    if !strings::contains(out "dangling") { return false }
+    if !strings::contains(out "stale") { return false }
+    if !strings::contains(out "kept") { return false }
+    return true
+}
+
+@[test]
+pub fn owl_gc_does_not_crash_without_store: () :bool {
+    set owl_bin = use! owl_bin_path()
+
+    set home = env::var("HOME")
+    set empty_home = strings::concat(home "/.owl_gc_empty_home")
+    set cmd = [] :vec[str] mut
+    set cmd = vec::push::str(cmd "-c")
+    set c0 = strings::concat("HOME=" empty_home)
+    set c1 = strings::concat(c0 " ")
+    set c2 = strings::concat(c1 owl_bin)
+    set cmd = vec::push::str(cmd strings::concat(c2 " gc 2>&1"))
+    set out = proc::run::output("sh" cmd)
+    use dasu("GC_NOSTORE_OUT=" + out)
+
+    /! A missing store is reported, not a crash. !/
+    if !strings::contains(out "gc:") { return false }
+    if strings::contains(out "Segmentation") { return false }
+    return true
+}
+
+@[test]
+pub fn owl_gc_yes_flag_is_accepted: () :bool {
+    set owl_bin = use! owl_bin_path()
+
+    set out = use! run_gc(owl_bin "--yes")
+    use dasu("GC_YES_OUT=" + out)
+
+    /! --yes must survive the CLI validator. It used to be rejected for the
+       clean subcommand because the two allowlists disagreed. !/
+    if strings::contains(out "E0012") { return false }
+    if strings::contains(out "not recognized") { return false }
+    return true
+}
+
+@[test]
+pub fn owl_gc_stale_flag_is_accepted: () :bool {
+    set owl_bin = use! owl_bin_path()
+
+    set out = use! run_gc(owl_bin "--stale --dry-run")
+    use dasu("GC_STALE_OUT=" + out)
+
+    if strings::contains(out "E0012") { return false }
+    if strings::contains(out "not recognized") { return false }
+    return true
+}

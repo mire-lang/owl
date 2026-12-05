@@ -37,7 +37,7 @@ pub fn help: () {
     use dasu("  install -S  --lock       install all packages from owl.lock")
     use dasu("  export -e  [--check|--dry-run]  package and sign")
     use dasu("  deps   --prune           remove unused dependencies")
-    use dasu("  gc                   garbage collect orphaned packages")
+    use dasu("  gc                   garbage collect broken + orphaned packages [--yes|-y] [--dry-run]")
     use dasu("  upgrade [--yes]      self-update owl from source")
     use dasu("")
     use dasu("Global:")
@@ -90,7 +90,11 @@ pub fn command: (name :str) {
         use dasu("Test files come from [paths].tests; the project entry is inferred when omitted.")
         use dasu("Extra options: --verbose, --log, --no-warn, --no-categorize, --cache-dir <path>, --lib-dir <path>, --runtime <tier>.")
     } else { if name == "gc" {
-        use dasu("Usage: owl gc [--dry-run] [--all]")
+        use dasu("Usage: owl gc [--dry-run] [--yes|-y] [--stale]")
+        use dasu("  Scans ~/.owl/libs for broken packages and orphaned dependencies.")
+        use dasu("  --dry-run       report only (default)")
+        use dasu("  --yes, -y       actually remove what is reported")
+        use dasu("  --stale         also remove superseded versions")
     } else { if name == "clean" {
         use dasu("Usage: owl clean [--bin] [--cache] [--all|-A] [--global] [--dry-run] [--yes|-y]")
         use dasu("  Removes build artifacts and caches. Dry-run by default.")

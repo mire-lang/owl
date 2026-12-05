@@ -185,6 +185,8 @@ pub fn allowed_flags: (subcmd :&str) :vec[str] {
     } elif subcmd == "gc" {
         set result = vec::push::str(result "--yes")
         set result = vec::push::str(result "-y")
+        set result = vec::push::str(result "--dry-run")
+        set result = vec::push::str(result "--stale")
     } elif subcmd == "load" {
         set result = vec::push::str(result "--path")
         set result = vec::push::str(result "-p")
