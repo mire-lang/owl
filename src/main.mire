@@ -20,7 +20,6 @@ load! trust
 load! registry
 load! build
 load! cache
-load! /src/cache/clean
 load! check
 load! info
 load! ui
@@ -31,6 +30,7 @@ load! dload
 load! install
 load! export
 load! gc
+load! /src/clean
 load! profile
 load! upgrade
 load! /src/new
@@ -223,7 +223,7 @@ pub fn main: () {
         return
     }
     if cmd == "clean" {
-        use! gc::run(use! util::copy_args(args))
+        use! clean::run(use! util::copy_args(args))
         return
     }
     if cmd == "load" {
@@ -247,7 +247,11 @@ pub fn main: () {
         return
     }
     if cmd == "clean-cache" {
-        use! clean::run(use! util::copy_args(args))
+        /! clean-cache is an alias for clean --cache --dry-run (old --keep behavior) !/
+        set new_args = use! util::copy_args(args) :vec[str] mut
+        set new_args = vec::push::str(new_args "--cache")
+        set new_args = vec::push::str(new_args "--dry-run")
+        use! clean::run(new_args)
         return
     }
     if cmd == "gc" {

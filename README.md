@@ -74,7 +74,7 @@ curl -fsSL https://raw.githubusercontent.com/mire-lang/Avenys-rust/main/install/
 | Short | Command | Description |
 |-------|---------|-------------|
 | `-N` | `new <Name>` | Scaffold a new project |
-| `-C` | `clean [--bin] [--cache] [--all\|-A] [--global]` | Remove build artifacts and cache |
+| | `clean [--bin] [--cache] [--all\|-A] [--global] [--dry-run] [--yes\|-y]` | Remove build artifacts and cache (dry-run by default) |
 | | `checkup [--fix <field>...]` | Project diagnostics and repair |
 | | `profile [--json]` | Build metrics |
 
@@ -95,6 +95,28 @@ curl -fsSL https://raw.githubusercontent.com/mire-lang/Avenys-rust/main/install/
 | `-e` | `export [--check\|--dry-run]` | Package and sign |
 | | `gc` | Garbage collect orphaned packages |
 | | `upgrade [--yes]` | Self-update owl from source |
+
+### `owl clean`
+
+Removes build artifacts and caches. **Every run is a dry-run**: the command
+reports what it would remove and changes nothing. Pass `--yes` (or `-y`) to
+actually delete.
+
+| Flag | Removes |
+|------|---------|
+| `--bin` | `bin/` — the build output directory |
+| `--cache` | `bin/.cache/` and `bin/.owl/` — the project caches |
+| `--all`, `-A` | both `--bin` and `--cache` (the default when no flag is given) |
+| `--global` | `~/.owl/cache` and `~/.owl/tmp` — the global store caches. It never touches `~/.owl/libs` |
+| `--dry-run` | forces the dry-run (already the default) |
+| `--yes`, `-y` | actually removes what is reported |
+
+```bash
+owl clean                 # report what would go
+owl clean --cache         # report the caches only
+owl clean --cache --yes   # delete the caches
+owl clean --global        # report the global store caches
+```
 
 ### Global
 

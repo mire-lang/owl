@@ -22,7 +22,7 @@ pub fn help: () {
     use dasu("")
     use dasu("Project commands:")
     use dasu("  new    -N  <Name>     create new project")
-    use dasu("  clean  -C  [--bin] [--cache] [--all|-A] [--global]")
+    use dasu("  clean       [--bin] [--cache] [--all|-A] [--global] [--yes|-y] [--dry-run]")
     use dasu("  info   -Q            show project and environment info")
     use dasu("  checkup              project diagnostics and repair")
     use dasu("  profile [--json]     build metrics")
@@ -91,10 +91,20 @@ pub fn command: (name :str) {
         use dasu("Extra options: --verbose, --log, --no-warn, --no-categorize, --cache-dir <path>, --lib-dir <path>, --runtime <tier>.")
     } else { if name == "gc" {
         use dasu("Usage: owl gc [--dry-run] [--all]")
+    } else { if name == "clean" {
+        use dasu("Usage: owl clean [--bin] [--cache] [--all|-A] [--global] [--dry-run] [--yes|-y]")
+        use dasu("  Removes build artifacts and caches. Dry-run by default.")
+        use dasu("  --bin           remove bin/ (build output)")
+        use dasu("  --cache         remove bin/.cache/ and bin/.owl/")
+        use dasu("  --all, -A       both --bin and --cache (default when no flag)")
+        use dasu("  --global        remove ~/.owl/cache and ~/.owl/tmp (never libs/)")
+        use dasu("  --dry-run       report only (default)")
+        use dasu("  --yes, -y       actually remove what is reported")
     } else { if name == "profile" {
         use dasu("Usage: owl profile [--json] [--record]")
     } else {
         use! ui::help()
+    }
     }
     }
     }

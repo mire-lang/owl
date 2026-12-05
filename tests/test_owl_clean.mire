@@ -1,0 +1,201 @@
+// owl tool test: owl clean honours its flags and the dry-run/--yes contract.
+load kioto::strings
+load kioto::fs
+load mire::vec
+load kioto::proc
+load kioto::env
+
+/! Absolute path to the owl binary under test. The tests run from the project
+   root, but a relative path breaks as soon as the command changes directory,
+   so the path is resolved once against the current working directory. !/
+fn owl_bin_path: () :str {
+    set owl_bin = env::var("OWL_BIN") :str mut
+    if owl_bin != "" { return owl_bin }
+    set cwd = env::var("PWD") :str mut
+    if cwd == "" { return "bin/debug/main" }
+    return strings::concat(cwd "/bin/debug/main")
+}
+
+/! Builds a throwaway project with a bin/ directory, a bin/.owl/ cache and a
+   bin/.cache/ cache, then returns the project path. !/
+fn make_project: (root :str) :str {
+    set proj_dir = strings::concat(root "/testclean")
+    set mk = [] :vec[str] mut
+    set mk = vec::push::str(mk "-p")
+    set mk = vec::push::str(mk strings::concat(proj_dir "/src"))
+    set mk = vec::push::str(mk strings::concat(proj_dir "/bin/.owl"))
+    set mk = vec::push::str(mk strings::concat(proj_dir "/bin/.cache"))
+    use proc::run.output("mkdir" mk)
+
+    set toml_path = strings::concat(proj_dir "/owl.toml")
+    set toml_content = "[project]\nname = \"testclean\"\nversion = \"0.1.0\"\ndescription = \"\"\nentry = \"src/main.mire\"\n\n[build]\ncompiler = \"mire\"\nprofile = \"debug\"\nopt-level = \"0\"\nartifact = \"bin\"\nruntime = \"minimal\"\n\n[paths]\nsources = \"src\"\ntests = \"tests\"\ncache = \"bin/.cache\"\n"
+    use fs::write(toml_path toml_content)
+
+    set main_path = strings::concat(proj_dir "/src/main.mire")
+    set main_content = "pub fn main: () {\n  return 0\n}\n"
+    use fs::write(main_path main_content)
+
+    set marker = strings::concat(proj_dir "/bin/.owl/marker")
+    use fs::write(marker "x")
+    set cache_marker = strings::concat(proj_dir "/bin/.cache/marker")
+    use fs::write(cache_marker "x")
+    return proj_dir
+}
+
+/! Runs `owl <args>` inside `proj_dir` and returns the combined output. !/
+fn run_owl: (proj_dir :str owl_bin :str arg :str) :str {
+    set cmd = [] :vec[str] mut
+    set cmd = vec::push::str(cmd "-c")
+    set c1 = strings::concat("cd " proj_dir)
+    set c2 = strings::concat(c1 " && ")
+    set c3 = strings::concat(c2 owl_bin)
+    set c4 = strings::concat(c3 " ")
+    set c5 = strings::concat(c4 arg)
+    set cmd = vec::push::str(cmd strings::concat(c5 " 2>&1"))
+    return proc::run::output("sh" cmd)
+}
+
+@[test]
+pub fn owl_clean_is_dry_run_by_default: () :bool {
+    set test_base = "bin/.owl_test_clean"
+    set owl_bin = use! owl_bin_path()
+
+    set proj_dir = use! make_project(test_base)
+    set out = use! run_owl(proj_dir owl_bin "clean --bin")
+    use dasu("CLEAN_DRY_OUT=" + out)
+
+    /! The default run must only report, never remove. !/
+    if !strings::contains(out "would remove bin/") { return false }
+    if !strings::contains(out "dry run") { return false }
+    if !fs::exists(strings::concat(proj_dir "/bin")) { return false }
+
+    set rm = [] :vec[str] mut
+    set rm = vec::push::str(rm "-rf")
+    set rm = vec::push::str(rm test_base)
+    use proc::run.output("rm" rm)
+    return true
+}
+
+@[test]
+pub fn owl_clean_yes_removes_bin: () :bool {
+    set test_base = "bin/.owl_test_clean"
+    set owl_bin = use! owl_bin_path()
+
+    set proj_dir = use! make_project(test_base)
+    set out = use! run_owl(proj_dir owl_bin "clean --bin --yes")
+    use dasu("CLEAN_YES_OUT=" + out)
+
+    if !strings::contains(out "removed bin/") { return false }
+    if fs::exists(strings::concat(proj_dir "/bin")) { return false }
+
+    set rm = [] :vec[str] mut
+    set rm = vec::push::str(rm "-rf")
+    set rm = vec::push::str(rm test_base)
+    use proc::run.output("rm" rm)
+    return true
+}
+
+@[test]
+pub fn owl_clean_cache_flag_is_accepted: () :bool {
+    set test_base = "bin/.owl_test_clean"
+    set owl_bin = use! owl_bin_path()
+
+    set proj_dir = use! make_project(test_base)
+    /! --cache must be accepted by the CLI validator: it used to be rejected
+       with E0012 because the allowlist and the implementation disagreed. !/
+    set out = use! run_owl(proj_dir owl_bin "clean --cache")
+    use dasu("CLEAN_CACHE_OUT=" + out)
+
+    if strings::contains(out "E0012") { return false }
+    if strings::contains(out "not recognized") { return false }
+    if !strings::contains(out "would remove bin/.owl/") { return false }
+    if !fs::exists(strings::concat(proj_dir "/bin/.owl/marker")) { return false }
+
+    set rm = [] :vec[str] mut
+    set rm = vec::push::str(rm "-rf")
+    set rm = vec::push::str(rm test_base)
+    use proc::run.output("rm" rm)
+    return true
+}
+
+@[test]
+pub fn owl_clean_yes_flag_removes_cache: () :bool {
+    set test_base = "bin/.owl_test_clean"
+    set owl_bin = use! owl_bin_path()
+
+    set proj_dir = use! make_project(test_base)
+    set out = use! run_owl(proj_dir owl_bin "clean --cache -y")
+    use dasu("CLEAN_CACHE_YES_OUT=" + out)
+
+    if !strings::contains(out "removed bin/.owl/") { return false }
+    if fs::exists(strings::concat(proj_dir "/bin/.owl")) { return false }
+
+    set rm = [] :vec[str] mut
+    set rm = vec::push::str(rm "-rf")
+    set rm = vec::push::str(rm test_base)
+    use proc::run.output("rm" rm)
+    return true
+}
+
+@[test]
+pub fn owl_clean_all_covers_bin_and_cache: () :bool {
+    set test_base = "bin/.owl_test_clean"
+    set owl_bin = use! owl_bin_path()
+
+    set proj_dir = use! make_project(test_base)
+    set out = use! run_owl(proj_dir owl_bin "clean --all")
+    use dasu("CLEAN_ALL_OUT=" + out)
+
+    if !strings::contains(out "would remove bin/") { return false }
+    if !strings::contains(out "would remove bin/.owl/") { return false }
+    if !strings::contains(out "would remove bin/.cache/") { return false }
+    /! Dry-run must leave everything in place. !/
+    if !fs::exists(strings::concat(proj_dir "/bin")) { return false }
+    if !fs::exists(strings::concat(proj_dir "/bin/.owl/marker")) { return false }
+
+    set rm = [] :vec[str] mut
+    set rm = vec::push::str(rm "-rf")
+    set rm = vec::push::str(rm test_base)
+    use proc::run.output("rm" rm)
+    return true
+}
+
+@[test]
+pub fn owl_clean_global_never_touches_libs: () :bool {
+    set owl_bin = use! owl_bin_path()
+
+    set home = env::var("HOME")
+    set libs_dir = strings::concat(home "/.owl/libs")
+    set had_libs = fs::exists(libs_dir)
+
+    set out = use! run_owl("." owl_bin "clean --global")
+    use dasu("CLEAN_GLOBAL_OUT=" + out)
+
+    /! The global scope reports the store caches but never the package store. !/
+    if strings::contains(out "E0012") { return false }
+    if strings::contains(out ".owl/libs") { return false }
+    if had_libs {
+        if !fs::exists(libs_dir) { return false }
+    }
+    return true
+}
+
+@[test]
+pub fn owl_clean_dry_run_flag_is_accepted: () :bool {
+    set test_base = "bin/.owl_test_clean"
+    set owl_bin = use! owl_bin_path()
+
+    set proj_dir = use! make_project(test_base)
+    set out = use! run_owl(proj_dir owl_bin "clean --bin --dry-run")
+    use dasu("CLEAN_EXPLICIT_DRY_OUT=" + out)
+
+    if strings::contains(out "E0012") { return false }
+    if !strings::contains(out "would remove bin/") { return false }
+    if !fs::exists(strings::concat(proj_dir "/bin")) { return false }
+
+    set rm = [] :vec[str] mut
+    set rm = vec::push::str(rm "-rf")
+    set rm = vec::push::str(rm test_base)
+    use proc::run.output("rm" rm)
+    return true
+}

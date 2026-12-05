@@ -170,10 +170,14 @@ pub fn allowed_flags: (subcmd :&str) :vec[str] {
     } elif subcmd == "profile" {
         set result = vec::push::str(result "--json")
     } elif subcmd == "clean" {
-        set result = vec::push::str(result "--cache")
         set result = vec::push::str(result "--bin")
+        set result = vec::push::str(result "--cache")
         set result = vec::push::str(result "--all")
+        set result = vec::push::str(result "-A")
         set result = vec::push::str(result "--global")
+        set result = vec::push::str(result "--yes")
+        set result = vec::push::str(result "-y")
+        set result = vec::push::str(result "--dry-run")
     } elif subcmd == "clean-cache" {
         set result = vec::push::str(result "--keep")
         set result = vec::push::str(result "--help")
