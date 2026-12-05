@@ -1,4 +1,4 @@
-# Owl v1.6.14
+# Owl v1.6.15
 
 Package and project manager for the [Mire](https://github.com/mire-lang) (Avenys) language.
 Written in Mire, compiled by Avenys.
@@ -208,6 +208,16 @@ otherwise it searches `src/main.mire`, `src/main.mr`, `main.mire`, then
 out of the box. `owl test` still discovers test files under `[paths].tests`.
 
 ## Version History
+
+### v1.6.15 - 2026-12-05
+**`owl clean` and `owl gc` are two different commands now**
+- **`owl clean` removes build artifacts and caches.** `--bin` removes `bin/`, `--cache` removes `bin/.cache/` and `bin/.owl/`, `--all`/`-A` covers both, and `--global` removes `~/.owl/cache` and `~/.owl/tmp`. The store itself (`~/.owl/libs`) is never touched by `--global`.
+- **Every `owl clean` run is a dry-run.** It reports what it would remove and changes nothing. `--yes`/`-y` performs the deletion, and `--dry-run` forces the report.
+- **`owl clean --cache` no longer fails with a CLI error.** The flag allowlist and the implementation disagreed: `clean` accepted `--bin`/`--cache`/`--all`/`--global` while the command it dispatched ignored them and rejected `--yes` with `E0012`. The command now implements the flags it accepts.
+- **`owl gc` audits the package store.** It reports broken installs (no manifest, no entry, or a missing entry file), dangling symlinks, orphaned installs, superseded versions and dependency references that no longer resolve. `--yes`/`-y` deletes, and `--stale` also removes superseded versions.
+- **`owl gc` reads the real store layout.** It previously assumed a nested `<pkg>/<ver>/meta.toml` tree that the store never uses, so it classified every versioned install as a working copy and never found a single orphan.
+- **`owl clean-cache` is kept as an alias** for the old `--keep` behaviour (`clean --cache --dry-run`).
+- **The help text no longer lies.** It advertised a `-C` alias that the parser never implemented and flags that the command ignored.
 
 ### v1.6.14 - 2026-12-04
 **Local dependencies, command help and the migrated registry**

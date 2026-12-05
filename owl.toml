@@ -1,6 +1,6 @@
 [project]
 name = "owl"
-version = "1.6.14"
+version = "1.6.15"
 description = "Package and project manager for the Mire (Avenys) language"
 entry = "src/main.mire"
 languages = ["mire"]
