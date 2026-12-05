@@ -218,6 +218,7 @@ out of the box. `owl test` still discovers test files under `[paths].tests`.
 - **`owl gc` reads the real store layout.** It previously assumed a nested `<pkg>/<ver>/meta.toml` tree that the store never uses, so it classified every versioned install as a working copy and never found a single orphan.
 - **`owl clean-cache` is kept as an alias** for the old `--keep` behaviour (`clean --cache --dry-run`).
 - **The help text no longer lies.** It advertised a `-C` alias that the parser never implemented and flags that the command ignored.
+- **The built-in registry names the migrated releases.** Every entry names the branch and the commit that carries it: `mire@2.1.5-beta`, `kioto@3.1.1`, `sdl@1.3.2`, `sqlite@0.1.1`, `wasm@0.3.2` and `ilogical@0.1.1`. The branches named before the migration carry the code from before it, and that code does not build against the migrated compiler.
 
 ### v1.6.14 - 2026-12-04
 **Local dependencies, command help and the migrated registry**
