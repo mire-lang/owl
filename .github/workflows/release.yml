@@ -70,10 +70,10 @@ jobs:
           echo "/usr/lib/llvm-22/bin" >> "$GITHUB_PATH"
           sudo ln -sf /usr/lib/llvm-22/bin/llc /usr/bin/llc
 
-      # The standard library comes from the branch that publishes every
-      # platform category under its `pal_` name (pull request 7), and Kioto
-      # from the branch that calls the platform layer of the standard
-      # library instead of the runtime (pull request 5).
+      # The standard library comes from the branch that carries the
+      # namespace rule (pull request 7), and Kioto from the branch that
+      # calls the platform layer of the standard library instead of the
+      # runtime (pull request 5).
       - name: Fetch Kioto API used by the Owl test suite
         uses: actions/checkout@v4
         with:

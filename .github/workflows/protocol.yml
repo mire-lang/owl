@@ -57,12 +57,11 @@ jobs:
           # Kioto fork and a mire-lib branch (pr/1.0.0) that does not exist,
           # so the job failed before it could decode anything.
           #
-          # The standard library comes from the branch that publishes every
-          # platform category under its `pal_` name: `main` carries the
-          # platform layer, but the `pal_` aliases are on the branch of
-          # pull request 7. Kioto comes from the branch of pull request 5,
-          # which is the one that calls the platform layer of the standard
-          # library instead of the runtime.
+          # The standard library comes from the branch that carries the
+          # namespace rule: `main` carries the platform layer, but the rule
+          # is on the branch of pull request 7. Kioto comes from the branch
+          # of pull request 5, which is the one that calls the platform
+          # layer of the standard library instead of the runtime.
           git clone --depth 1 -b Kioto-V3.0.0 \
             https://github.com/mire-lang/Kioto.git kioto-src
           git clone --depth 1 -b feature/pal-handle-table \
