@@ -293,7 +293,7 @@ pub fn find_package: (name :&str version :&str) :str {
             if fs::exists(idx) {
                 set content = fs::read(idx)
                 set search = sc(sc("name = \"" name) "\"")
-                if strings::contains(content search) {
+                if strings::contains(conteontent search) {
                     set ver_search = sc(sc("version = \"" version) "\"")
                     if strings::contains(content ver_search) {
                         return content

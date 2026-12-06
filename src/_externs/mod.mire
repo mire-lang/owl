@@ -11,10 +11,10 @@ module _externs
     functions below are thin wrappers over `mire::pal`. They keep the names
     Owl has always used, so the modules that call them do not change.
 
-    The process category is reached under its `pal_proc` name and not under
-    `proc`: Owl's dependency Kioto has a `proc` module of its own, and a
-    category and a module of the same name would put two different
-    `proc::wait` declarations under one name in the same program. !/
+    The categories are reached under their canonical paths: the short name
+    of a category follows the order the modules were loaded in, and Owl's
+    dependency Kioto has a `proc` module of its own. The canonical path
+    always names the category it spells. !/
 
 load mire::pal::root
 load mire::pal::dir
