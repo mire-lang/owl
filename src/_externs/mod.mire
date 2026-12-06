@@ -21,25 +21,25 @@ load mire::pal::dir
 load mire::pal::file
 load mire::pal::sbx
 load mire::pal::tty
-load mire::pal::pal_proc
-load mire::pal::pal_fs
+load mire::pal::proc
+load mire::pal::fs
 load mire::pal::host
 load mire::str
 
 /! Process capture !/
 pub fn rt_proc_capture_argv: (cmd :&str, args :vec[str]) :str {
-    return mire::pal::pal_proc::capture(cmd args)
+    return mire::pal::proc::capture(cmd args)
 }
 
 /! Process capture with a working directory and an option to fold the
     errors of the child into its output. !/
 pub fn rt_proc_capture_argv2: (cmd :&str, args :vec[str], cwd :&str, merge_err :i64) :str {
-    if merge_err != 0 { return mire::pal::pal_proc::capture_merged(cmd args cwd) }
-    return mire::pal::pal_proc::capture_in(cmd args cwd)
+    if merge_err != 0 { return mire::pal::proc::capture_merged(cmd args cwd) }
+    return mire::pal::proc::capture_in(cmd args cwd)
 }
 
 /! The status of the last command the shell ran. !/
-pub fn rt_proc_last_exit: () :i64 { return mire::pal::pal_proc::last_exit_status() }
+pub fn rt_proc_last_exit: () :i64 { return mire::pal::proc::last_exit_status() }
 
 /! Directory enumeration by handle.
 
@@ -67,7 +67,7 @@ pub fn rt_sbx_set_tool_home: (path :&str) { mire::pal::sbx::set_tool_home(path) 
     a path outside the project root and outside the tool home is refused. !/
 pub fn rt_fs_write_path: (path :&str, data :&str) :bool {
     set length = mire::str::len(data) :i64 mut
-    return mire::pal::pal_fs::write(path data length)
+    return mire::pal::fs::write(path data length)
 }
 
 /! The size of a file, by path.
@@ -76,15 +76,15 @@ pub fn rt_fs_write_path: (path :&str, data :&str) :bool {
     root: the root is the directory the file sits in and the child is its
     name, so the path is never an absolute child of a root. !/
 pub fn rt_fs_size: (path :&str) :i64 {
-    set parent = mire::pal::pal_fs::dir(path) mut
+    set parent = mire::pal::fs::dir(path) mut
     if parent == "" { set parent = "." }
     set root = mire::pal::root::open(parent)
     if root == 0 { return 0 }
-    set file = mire::pal::pal_file::open(root mire::pal::pal_fs::name(path) 1 :i32)
+    set file = mire::pal::file::open(root mire::pal::fs::name(path) 1 :i32)
     set size = 0 :i64 mut
     if file > 0 {
-        set size = mire::pal::pal_file::size(file)
-        mire::pal::pal_file::close(file)
+        set size = mire::pal::file::size(file)
+        mire::pal::file::close(file)
     }
     mire::pal::root::close(root)
     return size
