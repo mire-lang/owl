@@ -370,7 +370,7 @@ while i < len(declared) {
             set meta_path = strings::copy(ver_dir) + "/meta.toml"
             if !fs::exists(meta_path) {
                 set meta = "[package]\nname = \"" + strings::copy(d_name) + "\"\nversion = \"" + strings::copy(d_version) + "\"\ncompiler = \"" + use! util::compiler_cmd() + "\"\nabi = " + use! util::abi_version() + "\nlanguage = \"" + use! util::language_version() + "\"\n"
-                use fs::write(meta_path meta)
+                use! util::write_file(meta_path meta)
             }
             
             /! Make readonly + symlink !/

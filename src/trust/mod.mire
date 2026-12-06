@@ -58,7 +58,7 @@ pub fn trust: (fingerprint :str) {
         set content = "" :str mut
         if fs::exists(trusted_path) { set content = fs::read(trusted_path) }
         set content = content + "\n" + fingerprint + "\n"
-        use fs::write(trusted_path use! util::trim(content) + "\n")
+        use! util::write_file(trusted_path use! util::trim(content) + "\n")
     }
 }
 
@@ -81,12 +81,12 @@ pub fn revoke: (fingerprint :str) {
                 }
                 set i += 1
             }
-            use fs::write(trusted_path new_content + "\n")
+            use! util::write_file(trusted_path new_content + "\n")
         }
 
         set content = "" :str mut
         if fs::exists(revoked_path) { set content = fs::read(revoked_path) }
         set content = content + "\n" + fingerprint + "\n"
-        use fs::write(revoked_path use! util::trim(content) + "\n")
+        use! util::write_file(revoked_path use! util::trim(content) + "\n")
     }
 }

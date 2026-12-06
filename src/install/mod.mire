@@ -393,7 +393,7 @@ pub fn package: (name :str version :str no_verify :bool force :bool) :u8 {
         set meta = meta + "compiler = \"" + use! util::compiler_cmd() + "\"\n"
         set meta = meta + "abi = " + use! util::abi_version() + "\n"
         set meta = meta + "language = \"" + use! util::language_version() + "\"\n"
-        use fs::write(meta_path meta)
+        use! util::write_file(meta_path meta)
     }
 
     use! util::fs_make_readonly(ver_dir)
@@ -465,7 +465,7 @@ pub fn clone: (name :str version :str repo :str ref_val :str commit_val :str) :u
         set meta = meta + "compiler = \"" + use! util::compiler_cmd() + "\"\n"
         set meta = meta + "abi = " + use! util::abi_version() + "\n"
         set meta = meta + "language = \"" + use! util::language_version() + "\"\n"
-        use fs::write(meta_path meta)
+        use! util::write_file(meta_path meta)
     }
 
     use! util::fs_make_readonly(ver_dir_copy)

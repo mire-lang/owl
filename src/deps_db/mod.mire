@@ -58,7 +58,7 @@ pub fn init: () :bool {
     set f = use! deps_db::db_file()
     if !fs::exists(f) {
         set initial = "# Owl Dependency Database\n# Managed by Owl package manager\n# Edit with care or use 'owl deps add' command\n\n"
-        use fs::write(f initial)
+        use! util::write_file(f initial)
     }
     use dasu("  [OK]    dependency database initialized at " + f)
     return true
@@ -130,7 +130,7 @@ pub fn add: (name :&str version :&str repo :&str description :&str) :bool {
     
     set content = fs::read(f)
     set new_content = content + entry
-    use fs::write(f new_content)
+    use! util::write_file(f new_content)
     use dasu("  [OK]    package '" name + "' version " + version + " added to dependency database")
     return true
 }

@@ -43,7 +43,7 @@ pub fn ensure_global_cfg: () {
     set path = use! cfg::global_cfg_path()
     if !use! fs::exists(path) {
         use! util::mkdir_p(use! util::owl_home_cfg())
-        use! fs::write(path use! cfg::default_global_cfg())
+        use! rt_fs_write_path(path use! cfg::default_global_cfg())
     }
 }
 

@@ -18,9 +18,11 @@ module _externs
 
 load mire::pal::root
 load mire::pal::dir
+load mire::pal::file
 load mire::pal::sbx
 load mire::pal::tty
 load mire::pal::pal_proc
+load mire::pal::pal_fs
 load mire::pal::host
 load mire::str
 
@@ -54,6 +56,39 @@ pub fn rt_pal_dir_close: (dir :i64) { mire::pal::dir::close(dir) }
 
 /! Sandbox policy: authorise owl's own store (~/.owl) as a second root. !/
 pub fn rt_sbx_set_tool_home: (path :&str) { mire::pal::sbx::set_tool_home(path) }
+
+/! Write a file, by path.
+
+    Kioto's `fs::write` opens the file below a root handle, so an absolute
+    path is refused there: the path would tell the kernel to ignore the
+    root and turn the capability into a filesystem-wide handle. Owl's own
+    files live under `~/.owl`, which the tool home authorises, so they are
+    written through the path-based call instead. The sandbox still applies:
+    a path outside the project root and outside the tool home is refused. !/
+pub fn rt_fs_write_path: (path :&str, data :&str) :bool {
+    set length = mire::str::len(data) :i64 mut
+    return mire::pal::pal_fs::write(path data length)
+}
+
+/! The size of a file, by path.
+
+    A size is read through a file handle, and a handle is opened below a
+    root: the root is the directory the file sits in and the child is its
+    name, so the path is never an absolute child of a root. !/
+pub fn rt_fs_size: (path :&str) :i64 {
+    set parent = mire::pal::pal_fs::dir(path) mut
+    if parent == "" { set parent = "." }
+    set root = mire::pal::root::open(parent)
+    if root == 0 { return 0 }
+    set file = mire::pal::pal_file::open(root mire::pal::pal_fs::name(path) 1 :i32)
+    set size = 0 :i64 mut
+    if file > 0 {
+        set size = mire::pal::pal_file::size(file)
+        mire::pal::pal_file::close(file)
+    }
+    mire::pal::root::close(root)
+    return size
+}
 
 /! Read one line from the terminal.
 

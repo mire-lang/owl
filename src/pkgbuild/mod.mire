@@ -66,7 +66,7 @@ pub fn init: () :bool {
     set f = use! pkgbuild::db_file()
     if !fs::exists(f) {
         set initial = "# Owl PKGBUILD Database\n# PKGBUILD-style package definitions\n# Managed by Owl package manager\n# Format: [[pkgbuild]] sections with source, security, build, distros tables\n\n"
-        use fs::write(f initial)
+        use! util::write_file(f initial)
     }
     use dasu("  [OK]    PKGBUILD database initialized at " + f)
     return true
@@ -157,7 +157,7 @@ pub fn add: (name :&str version :&str url :&str sha256 :&str desc :&str) :bool {
     
     set content = fs::read(f)
     set new_content = content + entry
-    use fs::write(f new_content)
+    use! util::write_file(f new_content)
     use dasu("  [OK]    PKGBUILD '" name + "' version " + version + " added")
     return true
 }

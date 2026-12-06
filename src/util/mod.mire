@@ -24,6 +24,17 @@ pub fn trusted_read: (path :&str) :str {
     return fs::unrestricted::read(path)
 }
 
+/! Write a file, by path.
+
+    Kioto's `fs::write` opens the file below a root handle, so an absolute
+    path is refused there. The files owl owns live under `~/.owl`, which the
+    tool home authorises, so they are written through the platform layer
+    instead: the sandbox still applies, and a path outside the project root
+    and outside the tool home is refused. !/
+pub fn write_file: (path :&str, data :&str) :bool {
+    return rt_fs_write_path(path data)
+}
+
 pub fn toml_get_trusted: (file :str section :str key :str) :str {
     set content = use! util::trusted_read(file)
     if content == "" {
@@ -252,11 +263,11 @@ pub fn toml_set: (file :str section :str key :str value :str) :bool {
         }
         if !replaced { set out_body = key_line + "\n" + out_body }
         set new_content = strings::substr(content 0 body_start) + out_body + strings::substr(content sec_end 9999)
-        fs::write(file new_content)
+        write_file(file new_content)
         return true
     }
     if strings::len(content) > 0 && !strings::ends::with(content "\n") { set content = content + "\n" }
-    fs::write(file content + header + "\n" + key_line + "\n")
+    write_file(file content + header + "\n" + key_line + "\n")
     return true
 }
 
@@ -332,7 +343,7 @@ pub fn write: (name :str version :str path :str sha :str registry :str verified 
     set record = record + "sha256 = \"" + sha + "\"\n"
     set record = record + "registry = \"" + registry + "\"\n"
     set record = record + "verified = " + status + "\n"
-    use fs::write(use! util::cfg::package(name) record)
+    use write_file(use! util::cfg::package(name) record)
 }
 }
 
@@ -379,12 +390,12 @@ pub fn list_text: (path :&str) :str {
 
 // Reads file metadata through Kioto/PAL. This replaces `stat` and keeps size
 // checks available on systems where command-line utilities are absent.
+//
+// The size is read by path, so it also answers for the files under owl's own
+// store, which live outside the project directory.
 pub fn file_size: (path :&str) :i64 {
     if !fs::exists(path) { return 0 }
-    set root = fs::root::open(".")
-    set file = fs::file::open::read(root path)
-    set size = fs::file::size(file)
-    return size
+    return rt_fs_size(path)
 }
 
 // Computes a directory's total byte size recursively using only PAL file and
@@ -628,9 +639,13 @@ pub fn owl_version: () :str {
 pub fn compiler_version: () :str {
     set ver = "" :str mut
     set cmd = use! util::compiler_cmd()
-    set v = rt_proc_capture_argv(cmd, ["--version"])
-    if v != "" {
-        set ver = v
+    set out = rt_proc_capture_argv(cmd, ["--version"]) :str mut
+    /! The command answers with a line of its own, and the line break belongs
+       to the terminal, not to the version. A version that carries one ends up
+       inside a quoted TOML value, and the file stops being TOML. !/
+    set trimmed = use! util::trim(out) :str mut
+    if trimmed != "" {
+        set ver = trimmed
     } else {
         set ver = "Avenys (unknown)"
     }
@@ -642,19 +657,26 @@ pub fn abi_version: () :str {
 }
 
 pub fn language_version: () :str {
-    set ver = "" :str mut
-    set v = use! util::compiler_version()
+    set v = use! util::compiler_version() :str mut
     if v == "" {
-        set ver = "mire"
-    } else {
-        set sp = strings::index(v "v")
-        if sp >= 0 {
-            set ver = "mire " + strings::substr(v sp + 1 len(v) - sp - 1)
-        } else {
-            set ver = v
-        }
+        return "mire"
     }
-    return ver
+    /! The compiler prints the name of the compiler and the version of the
+       language it implements: "Mire / Avenys v4.4.49". The number is the
+       last word, and the leading "v" is dropped. The first "v" of the line
+       is not the marker: "Avenys" carries one of its own. !/
+    set words = strings::split(v " ")
+    set last = "" :str mut
+    set i = 0 :i64 mut
+    while i < vec::len(words) {
+        set word = use! util::trim(vec::get::str(words i))
+        if word != "" { set last = word }
+        set i += 1
+    }
+    set number = last :str mut
+    if strings::starts::with(number "v") { set number = strings::substr(number 1 len(number) - 1) }
+    if number == "" { return "mire" }
+    return "mire " + number
 }
 
 /! Project config !/
@@ -1026,7 +1048,7 @@ pub fn write_mire_config: (path :str entry :str profile :str opt :str artifact :
     set config = config + "macros = " + sec_macros_toml + "\n"
     set config = config + "allow-unsafe = " + sec_allow_unsafe + "\n"
 
-    fs::write(path config)
+    write_file(path config)
     set config_len = len(config) :i64 mut
     set tmp_dir = use! util::ensure_tmp_dir() :str mut
     if tmp_dir != "" {
@@ -1193,7 +1215,7 @@ pub fn record_build: () {
     set count += 1
     set now_ms = time::now::ms()
     set body = "[build]\nbuild_count = " + use! util::i64_to_string(count) + "\nlast_build_time = " + use! util::i64_to_string(now_ms) + "\n"
-    use fs::write(status_path body)
+    use write_file(status_path body)
 }
 
 /! Extract a tarball/archive using the system `tar` command.

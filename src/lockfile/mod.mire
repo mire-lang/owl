@@ -829,7 +829,7 @@ pub fn install_one: (pkg_name :str pkg_ver :str registry_name :str) {
         set meta = meta + "compiler = \"" + use! util::compiler_cmd() + "\"\n"
         set meta = meta + "abi = " + use! util::abi_version() + "\n"
         set meta = meta + "language = \"" + use! util::language_version() + "\"\n"
-        use fs::write(meta_path meta)
+        use! util::write_file(meta_path meta)
     }
 
     use! util::fs_make_readonly(pkg_dir4)

@@ -285,7 +285,7 @@ pub fn cache_resolution: (name :&str constraint :&str version :&str) {
     set v = use! util::trim(version)
     if n == "" || c == "" { return }
     set entry = n + "|" + c + "=\"" + v + "\"\n"
-    use fs::write(cache_file entry)
+    use! util::write_file(cache_file entry)
 }
 
 pub fn get_cached_resolution: (name :&str constraint :&str) :str {
