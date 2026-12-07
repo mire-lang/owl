@@ -13,7 +13,6 @@ load kioto::net
 load kioto::crypto::hash
 load kioto::log
 load kioto::cli
-load kioto::crypto
 load! /src/_externs
 
 pub fn trusted_path_exists: (path :&str) :bool {

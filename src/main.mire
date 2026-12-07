@@ -12,7 +12,6 @@ load kioto::math
 load kioto::net
 load kioto::log
 load kioto::cli
-load kioto::crypto
 load! semver
 load! util
 load! /src/crypto

@@ -5,6 +5,7 @@ load! /src/util
 load! /src/cache
 load! /src/_externs
 load! /src/semver
+load kioto::crypto::checksum
 
 pub fn exists: () :bool {
     return fs::exists("owl.lock")
