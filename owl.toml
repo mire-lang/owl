@@ -55,8 +55,8 @@ os = "src/os"
 _externs = "src/_externs"
 
 [dependencies]
-kioto = { path = "~/.owl/libs/kioto" }
-mire = { path = "~/.owl/libs/mire" }
+kioto = { path = "~/.owl/libs/kioto", version = "3.1.1" }
+mire = { path = "~/.owl/libs/mire", version = "2.1.5-beta" }
 crypto = { path = "./src/crypto" }
 
 [security]

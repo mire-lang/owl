@@ -209,7 +209,7 @@ out of the box. `owl test` still discovers test files under `[paths].tests`.
 
 ## Version History
 
-### v1.6.15 - 2026-12-05
+### v1.6.15 - 2026-12-07
 **`owl clean` and `owl gc` are two different commands now**
 - **`owl clean` removes build artifacts and caches.** `--bin` removes `bin/`, `--cache` removes `bin/.cache/` and `bin/.owl/`, `--all`/`-A` covers both, and `--global` removes `~/.owl/cache` and `~/.owl/tmp`. The store itself (`~/.owl/libs`) is never touched by `--global`.
 - **Every `owl clean` run is a dry-run.** It reports what it would remove and changes nothing. `--yes`/`-y` performs the deletion, and `--dry-run` forces the report.
@@ -219,6 +219,8 @@ out of the box. `owl test` still discovers test files under `[paths].tests`.
 - **`owl clean-cache` is kept as an alias** for the old `--keep` behaviour (`clean --cache --dry-run`).
 - **The help text no longer lies.** It advertised a `-C` alias that the parser never implemented and flags that the command ignored.
 - **The built-in registry names the migrated releases.** Every entry names the branch and the commit that carries it: `mire@2.1.5-beta`, `kioto@3.1.1`, `sdl@1.3.2`, `sqlite@0.1.1`, `wasm@0.3.2` and `ilogical@0.1.1`. The branches named before the migration carry the code from before it, and that code does not build against the migrated compiler.
+- **The pins follow the commits that carry the fix.** The packages that reach the runtime bindings by their short name were pinned to the commit before the fix, so an install got the tree that failed when a program loaded the umbrella of the platform layer. The pins name the commits that carry the fix now.
+- **The manifest names the versions it builds against.** The dependencies carry `kioto@3.1.1` and `mire@2.1.5-beta`, so the lockfile says which version of the ecosystem the package was resolved against.
 
 ### v1.6.14 - 2026-12-04
 **Local dependencies, command help and the migrated registry**

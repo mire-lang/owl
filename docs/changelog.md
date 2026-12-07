@@ -1,3 +1,46 @@
+## [1.6.15] - 2026-12-07
+
+### Added
+- **`owl clean` is a command of its own.** It removes the build output
+  (`--bin`), the project caches (`--cache`) or both (`--all`), and reports
+  what it would remove unless `--yes` is given. `owl clean --cache` no longer
+  fails with `E0012`, and the flags it accepts are the ones it honours.
+- **`owl gc` audits the store the way it is laid out.** A versioned install
+  is `<pkg>@<ver>/` and the active version is the `<pkg>` symlink pointing at
+  it, so every install used to look like a working copy and was skipped. The
+  command now reports the broken, dangling, orphaned and stale entries, and
+  `--yes` removes what was reported.
+
+### Changed
+- **The platform calls come from `mire::pal`.** The package declared the
+  symbols of the C platform layer, which the compiler no longer carries, so
+  it did not link. The calls reach the categories of the standard library by
+  their canonical path, the spelling that always names the category it means.
+- **The registry points at GitHub.** The local MOR follows the index of
+  `mire-lang/libs`, and the built-in registry names the branches that carry
+  the migration together with the commit each branch holds, so an install
+  gets the tree the entry describes.
+- **The manifest names the versions it builds against.** The dependencies
+  carry `kioto@3.1.1` and `mire@2.1.5-beta`, so the lockfile says which
+  version of the ecosystem the package was resolved against.
+- **A new project can take a dependency.** The manifest `owl new` writes
+  carries an empty `[dependencies]` section, and `owl load <name> --path
+  <path>` writes a local dependency into it.
+
+### Fixed
+- **Owl's own files are written by path.** The platform layer refuses an
+  absolute child path, because the path would tell the kernel to ignore the
+  root and turn the capability into a filesystem-wide handle. Every write
+  into the store was refused, and `owl reg sync` stored nothing without
+  saying so.
+- **The version of the compiler is trimmed before it is written.** The line
+  break of the report ended up inside a quoted TOML value in `meta.toml`,
+  which stopped the file from being TOML.
+- **The crypto module of Owl keeps the short name.** It asked for the same
+  short name as Kioto's crypto module, and the first module loaded keeps it,
+  so the calls reached Kioto's module instead of Owl's.
+- **The lookup of a package in the registry reads the content it fetched.**
+
 ## [1.6.14] - 2026-12-04
 
 ### Added
