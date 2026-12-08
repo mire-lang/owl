@@ -25,14 +25,14 @@ semantic versioning. Owl v1.1.0 introduces several breaking and non-breaking cha
 
 #### Dependency Checksums v1.1.0
 
-- `dependency_checksum(pkg_name installed_version)`: Verifies SHA-512 checksums
+- `dependency::checksum(pkg_name installed_version)`: Verifies SHA-512 checksums
 - Checks `~/.owl/cache/lockfile_checksums` for stored checksums
 - Auto-generates and stores missing checksums
 - Validates kioto@x.x.x checksums against installed version
 
 #### Exports Verification v1.1.0
 
-- `exports_verified(pkg_name)`: Validates exported modules from lockfile
+- `exports::verified(pkg_name)`: Validates exported modules from lockfile
 - Checks installed package's meta.toml for exports field
 - Issues warnings for mismatches or missing format
 

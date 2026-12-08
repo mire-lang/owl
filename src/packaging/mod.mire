@@ -98,10 +98,10 @@ load! /src/deps
 }
 
 // Build a single artifact typepub fn build_artifact: (name :str, at :ArtifactType) :bool {
-    set profile = use! util::config_required("build" "profile")
-    set artifact = use! packaging::artifact_type_to_compiler(at)
-    set out_dir = use! util::config_required("paths" "output")
-    set src = use! util::config_required("project" "entry")
+    set profile = use! util::config::required("build" "profile")
+    set artifact = use! packaging::artifact::type::to::compiler(at)
+    set out_dir = use! util::config::required("paths" "output")
+    set src = use! util::config::required("project" "entry")
     
     set out_file = name
     if at != ArtifactType::Bin && at != ArtifactType::HeaderOnly {
@@ -116,9 +116,9 @@ load! /src/deps
     set argv = vec::push::str(argv "--output")
     set argv = vec::push::str(argv out_path)
     
-    set compiler = use! util::compiler_cmd()
+    set compiler = use! util::compiler::cmd()
     set out = use! proc::run::output(compiler ["build" "--artifact" artifact "--output" out_path "src/lib.mire"])
-    if use proc::run::last_exit() != 0 {
+    if use proc::run::last::exit() != 0 {
         use dasu("  [FAIL] " + name + ": " + artifact + " build failed")
         return false
     }
@@ -127,7 +127,7 @@ load! /src/deps
     return true
 }
 
-pub fn artifact_type_to_compiler: (at :ArtifactType) :str {
+pub fn artifact::type::to::compiler: (at :ArtifactType) :str {
     if at == ArtifactType::Bin { return "bin" }
     elif at == ArtifactType::SharedLib { return "shared" }
     elif at == ArtifactType::StaticLib { return "static" }
@@ -138,7 +138,7 @@ pub fn artifact_type_to_compiler: (at :ArtifactType) :str {
 
 // Create a distribution package with all artifactspub fn create_distribution: (name :str, version :str, artifacts :vec[ArtifactType]) :str {
     set dist_dir = "dist/" + name + "-" + version
-    use! util::mkdir_p(dist_dir)
+    use! util::mkdir::p(dist_dir)
     
     set i = 0 :i64 mut
     while i < vec::len(artifacts) {
@@ -159,7 +159,7 @@ pub fn artifact_type_to_compiler: (at :ArtifactType) :str {
     
 // Copy headers if present    set include_dir = "include"
     if fs::exists(include_dir) {
-        use! util::mkdir_p(dist_dir + "/include")
+        use! util::mkdir::p(dist_dir + "/include")
         use proc::run::output("cp -r" [include_dir "/*" dist_dir + "/include/"])
     }
     
@@ -169,7 +169,7 @@ pub fn artifact_type_to_compiler: (at :ArtifactType) :str {
     set i = 0 :i64 mut
     while i < vec::len(artifacts) {
         set at = vec::get(artifacts i)
-        set content = content + "  \"" + use! packaging::artifact_type_to_string(at) + "\",\n"
+        set content = content + "  \"" + use! packaging::artifact::type::to::string(at) + "\",\n"
         set i += 1
     }
     set content = content + "]\n"
@@ -178,7 +178,7 @@ pub fn artifact_type_to_compiler: (at :ArtifactType) :str {
     return dist_dir
 }
 
-pub fn artifact_type_to_string: (at :ArtifactType) :str {
+pub fn artifact::type::to::string: (at :ArtifactType) :str {
     if at == ArtifactType::Bin { return "bin" }
     elif at == ArtifactType::SharedLib { return "shared" }
     elif at == ArtifactType::StaticLib { return "static" }
@@ -191,16 +191,16 @@ pub fn artifact_type_to_string: (at :ArtifactType) :str {
     use dasu("  [INSTALL] " + dist_dir + " -> " + prefix)
     set libdir = prefix + "/lib"
     set includedir = prefix + "/include"
-    use! util::mkdir_p(libdir)
-    use! util::mkdir_p(includedir)
+    use! util::mkdir::p(libdir)
+    use! util::mkdir::p(includedir)
     
-// Install libraries    set lib_files = use! util::list_text(dist_dir)
+// Install libraries    set lib_files = use! util::list::text(dist_dir)
     if lib_files != "" {
         set files = strings::split(lib_files "\n")
         set n = len(files)
         set i = 0 :i64 mut
         while i < n {
-            set f = use! util::trim(use! util::list_get(files i))
+            set f = use! util::trim(use! util::list::get(files i))
             if f != "" && (use! util::endswith(f ".so") || use! util::endswith(f ".a") || use! util::endswith(f ".dylib")) {
                 set src = dist_dir + "/" + f
                 set dst = libdir + "/" + f

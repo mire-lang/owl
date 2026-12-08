@@ -6,8 +6,8 @@ load kioto::proc
 load kioto::env
 load! /src/_externs
 
-// Use extern directly for i64_to_string
-fn i64_to_string: (v :i64) :str { return rt_i64_to_string(v) }
+// Use extern directly for i64::to::string
+fn i64::to::string: (v :i64) :str { return rt_i64_to_string(v) }
 
 @[test]
 pub fn owl_info_reports_project: () :bool {
@@ -41,11 +41,11 @@ pub fn owl_info_reports_project: () :bool {
     set ic4 = strings::concat(ic3 " info . 2>&1")
     set info_cmd = vec::push::str(info_cmd ic4)
     set info_out = proc::run::output("sh" info_cmd)
-    set info_exit = proc::run.last_exit()
+    set info_exit = proc::run.last::exit()
     set has_version = strings::contains(info_out "owl:")
     set has_compiler = strings::contains(info_out "compiler:")
     set has_entry = strings::contains(info_out "src/main.mire")
-    use dasu("INFO_EXIT=" + use! util::i64_to_string(info_exit))
+    use dasu("INFO_EXIT=" + use! util::i64::to::string(info_exit))
     use dasu("INFO_OUT=" + info_out)
 
     /! Run the JSON form from inside the project, the way the text form above
@@ -60,11 +60,11 @@ pub fn owl_info_reports_project: () :bool {
     set j4 = strings::concat(j3 " info --json . 2>&1")
     set jc = vec::push::str(jc j4)
     set info_json = proc::run::output("sh" jc)
-    set json_exit = proc::run.last_exit()
+    set json_exit = proc::run.last::exit()
     set json_has_name = strings::contains(info_json "\"name\"")
     set json_has_entry = strings::contains(info_json "src/main.mire")
     set json_clean = !strings::contains(info_json "E0012")
-    use dasu("JSON_EXIT=" + use! util::i64_to_string(json_exit))
+    use dasu("JSON_EXIT=" + use! util::i64::to::string(json_exit))
     use dasu("JSON_OUT=" + info_json)
 
     set rm = [] :vec[str] mut

@@ -6,8 +6,8 @@ load kioto::proc
 load kioto::env
 load! /src/_externs
 
-// Use extern directly for i64_to_string
-fn i64_to_string: (v :i64) :str { return rt_i64_to_string(v) }
+// Use extern directly for i64::to::string
+fn i64::to::string: (v :i64) :str { return rt_i64_to_string(v) }
 
 @[test]
 pub fn owl_new_creates_scaffold: () :bool {
@@ -38,26 +38,26 @@ pub fn owl_new_creates_scaffold: () :bool {
     set exists_args = vec::push::str(exists_args "-e")
     set exists_args = vec::push::str(exists_args strings::concat(proj_dir "/owl.toml"))
     use proc::run.output("test" exists_args)
-    if proc::run.last_exit() != 0 { set all_exist = false }
+    if proc::run.last::exit() != 0 { set all_exist = false }
 
     set exists_args = [] :vec[str] mut
     set exists_args = vec::push::str(exists_args "-e")
     set exists_args = vec::push::str(exists_args strings::concat(proj_dir "/src/main.mire"))
     use proc::run.output("test" exists_args)
-    if proc::run.last_exit() != 0 { set all_exist = false }
+    if proc::run.last::exit() != 0 { set all_exist = false }
 
     set exists_args = [] :vec[str] mut
     set exists_args = vec::push::str(exists_args "-d")
     set exists_args = vec::push::str(exists_args strings::concat(proj_dir "/bin"))
     use proc::run.output("test" exists_args)
-    if proc::run.last_exit() != 0 { set all_exist = false }
+    if proc::run.last::exit() != 0 { set all_exist = false }
 
     // The scaffold must not create a tests/ directory
     set exists_args = [] :vec[str] mut
     set exists_args = vec::push::str(exists_args "-d")
     set exists_args = vec::push::str(exists_args strings::concat(proj_dir "/tests"))
     use proc::run.output("test" exists_args)
-    if proc::run.last_exit() == 0 { set all_exist = false }
+    if proc::run.last::exit() == 0 { set all_exist = false }
 
     set rm = [] :vec[str] mut
     set rm = vec::push::str(rm "-rf")

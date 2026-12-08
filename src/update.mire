@@ -8,18 +8,18 @@ load! /src/dep_resolver
 load! /src/registry
 
 /! Update flow:
-    1. Sync all registries (registry::sync_all)
+    1. Sync all registries (registry::sync::all)
     2. Re-resolve from owl.toml -> new plan
     3. Execute plan (install/upgrade/downgrade to match)
     4. Write updated owl.lock
 !/
 pub fn run: (args :&vec[str]) :u8 {
     set ec = 0 :u8 mut
-    use! util::mkdir_p(use! util::cfg::home())
+    use! util::mkdir::p(use! util::cfg::home())
 
     /! 1. Sync all registries !/
     use dasu("  [SYNC] synchronizing registries...")
-    use! registry::sync_all()
+    use! registry::sync::all()
     use dasu("  [OK]   registries synchronized")
 
     /! 2. Resolve from owl.toml with fresh index !/
@@ -32,7 +32,7 @@ pub fn run: (args :&vec[str]) :u8 {
 
     /! 3. Execute plan - install/upgrade/downgrade to match resolved versions !/
     use dasu("  [EXECUTE] applying updates...")
-    set ok = use! dep_resolver::execute_plan(plan)
+    set ok = use! dep_resolver::execute::plan(plan)
     if ok {
         use dasu("  [OK]   dependencies updated and locked")
     } else {

@@ -6,8 +6,8 @@ load kioto::proc
 load kioto::env
 load! /src/_externs
 
-// Use extern directly for i64_to_string
-fn i64_to_string: (v :i64) :str { return rt_i64_to_string(v) }
+// Use extern directly for i64::to::string
+fn i64::to::string: (v :i64) :str { return rt_i64_to_string(v) }
 
 @[test]
 pub fn owl_build_produces_binary: () :bool {
@@ -35,7 +35,7 @@ pub fn owl_build_produces_binary: () :bool {
     set command = strings::concat(strings::concat(strings::concat("cd " proj_dir) " && ") owl_bin)
     set sh = vec::push::str(sh strings::concat(command " build 2>&1"))
     set build_out = proc::run::output("sh" sh)
-    set compiler_exit_code = proc::run.last_exit()
+    set compiler_exit_code = proc::run.last::exit()
 
     set bin_dir = strings::concat(proj_dir "/bin/debug")
     set ls = [] :vec[str] mut
@@ -47,8 +47,8 @@ pub fn owl_build_produces_binary: () :bool {
     set chk = vec::push::str(chk "-x")
     set chk = vec::push::str(chk strings::concat(bin_dir "/main"))
     use proc::run::output("test" chk)
-    set binary_ok = proc::run.last_exit() == 0
-    use dasu("BUILD_EXIT=" + use! util::i64_to_string(compiler_exit_code))
+    set binary_ok = proc::run.last::exit() == 0
+    use dasu("BUILD_EXIT=" + use! util::i64::to::string(compiler_exit_code))
     use dasu("BUILD_OUT=" + build_out)
     use dasu("BIN_DIR=" + produced)
     use dasu("BINARY_OK=" + strings::from::bool(binary_ok))

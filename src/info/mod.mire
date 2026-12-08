@@ -15,7 +15,7 @@ pub fn run: (args :&vec[str]) {
         set i += 1
     }
 
-    set has_proj = use! util::has_project()
+    set has_proj = use! util::has::project()
 
     set n_val = "?" :str mut
     set v_val = "?" :str mut
@@ -27,17 +27,17 @@ pub fn run: (args :&vec[str]) {
     set kernel_val = "?" :str mut
 
     if has_proj {
-        set n_val = use! util::toml_get("owl.toml" "project" "name")
+        set n_val = use! util::toml::get("owl.toml" "project" "name")
         if n_val == "" { set n_val = "?" }
-        set v_val = use! util::toml_get("owl.toml" "project" "version")
+        set v_val = use! util::toml::get("owl.toml" "project" "version")
         if v_val == "" { set v_val = "?" }
-        set e_val = use! util::project_entry()
+        set e_val = use! util::project::entry()
         if e_val == "" { set e_val = "?" }
-        set p_val = use! util::toml_get("owl.toml" "build" "profile")
+        set p_val = use! util::toml::get("owl.toml" "build" "profile")
         if p_val == "" { set p_val = "?" }
-        set o_val = use! util::toml_get("owl.toml" "paths" "output")
+        set o_val = use! util::toml::get("owl.toml" "paths" "output")
         if o_val == "" { set o_val = "?" }
-        set c_val = use! util::toml_get("owl.toml" "paths" "cache")
+        set c_val = use! util::toml::get("owl.toml" "paths" "cache")
         if c_val == "" { set c_val = "?" }
 
         set uname_m = [] :vec[str] mut
@@ -56,11 +56,11 @@ pub fn run: (args :&vec[str]) {
     set compiler_line = "?" :str mut
     set mire_ver = [] :vec[str] mut
     set mire_ver = vec::push::str(mire_ver "--version")
-    set compiler_cmd = use! util::compiler_cmd()
+    set compiler_cmd = use! util::compiler::cmd()
     set compiler_out = proc::run::output(compiler_cmd mire_ver)
     if compiler_out != "" {
         set clines = use! util::split(compiler_out "\n")
-        set compiler_line = use! util::list_get(clines 0)
+        set compiler_line = use! util::list::get(clines 0)
     }
 
     set llvm_ver = [] :vec[str] mut
@@ -71,26 +71,26 @@ pub fn run: (args :&vec[str]) {
 
     set deps_raw = "" :str mut
     if has_proj {
-        set names = use! deps::get_dep_names()
+        set names = use! deps::get::dep::names()
         set nlen = len(names)
         set pos = 0 :i64 mut
         while pos < nlen {
             set nl = strings::index(strings::substr(names pos nlen - pos) "\n")
             set key = "" :str mut
             if nl < 0 {
-                set key = use! util::trim_substr(names pos nlen - pos)
+                set key = use! util::trim::substr(names pos nlen - pos)
                 set pos = nlen
             } else {
-                set key = use! util::trim_substr(names pos nl)
+                set key = use! util::trim::substr(names pos nl)
                 set pos = pos + nl + 1
             }
             if key != "" {
                 set key_ver = key
                 set key_path = key
                 set key_display = key
-                set ver_s = use! deps::get_dep_field(key_ver "version") :str mut
+                set ver_s = use! deps::get::dep::field(key_ver "version") :str mut
                 if ver_s == "" { set ver_s = "-" }
-                set src_s = use! deps::get_dep_field(key_path "path") :str mut
+                set src_s = use! deps::get::dep::field(key_path "path") :str mut
                 if src_s == "" { set src_s = "?" }
                 set deps_raw = deps_raw + key_display + "|" + ver_s + "|" + src_s + "\n"
             }
@@ -103,13 +103,13 @@ pub fn run: (args :&vec[str]) {
         if has_proj {
             set out_path = o_val + "/" + p_val
             set out_target = arch_val + "-" + kernel_val
-            set q_name = use! util::json_quote(n_val)
-            set q_ver = use! util::json_quote(v_val)
-            set q_entry = use! util::json_quote(e_val)
-            set q_profile = use! util::json_quote(p_val)
-            set q_output = use! util::json_quote(out_path)
-            set q_cache = use! util::json_quote(c_val)
-            set q_target = use! util::json_quote(out_target)
+            set q_name = use! util::json::quote(n_val)
+            set q_ver = use! util::json::quote(v_val)
+            set q_entry = use! util::json::quote(e_val)
+            set q_profile = use! util::json::quote(p_val)
+            set q_output = use! util::json::quote(out_path)
+            set q_cache = use! util::json::quote(c_val)
+            set q_target = use! util::json::quote(out_target)
             set parts = vec::push::str(parts "  \"project\": {")
             set parts = vec::push::str(parts "    \"name\": " + q_name + ",")
             set parts = vec::push::str(parts "    \"version\": " + q_ver)
@@ -120,10 +120,10 @@ pub fn run: (args :&vec[str]) {
             set parts = vec::push::str(parts "  \"cache\": " + q_cache + ",")
             set parts = vec::push::str(parts "  \"target\": " + q_target + ",")
         }
-        set q_compiler = use! util::json_quote(compiler_line)
-        set raw_version = use! util::owl_version()
-        set q_version = use! util::json_quote(raw_version)
-        set q_llvm = use! util::json_quote(llvm)
+        set q_compiler = use! util::json::quote(compiler_line)
+        set raw_version = use! util::owl::version()
+        set q_version = use! util::json::quote(raw_version)
+        set q_llvm = use! util::json::quote(llvm)
         set parts = vec::push::str(parts "  \"compiler\": " + q_compiler + ",")
         set parts = vec::push::str(parts "  \"owl\": " + q_version + ",")
         set parts = vec::push::str(parts "  \"llvm\": " + q_llvm + ",")
@@ -140,12 +140,12 @@ pub fn run: (args :&vec[str]) {
                 set raw_line = vec::get::str(dep_lines dli)
                 set row = use! util::split(raw_line "|")
                 if len(row) >= 3 {
-                    set dk = use! util::list_get(row 0)
-                    set dv = use! util::list_get(row 1)
-                    set dp = use! util::list_get(row 2)
-                    set q_dk = use! util::json_quote(dk)
-                    set q_dv = use! util::json_quote(dv)
-                    set q_dp = use! util::json_quote(dp)
+                    set dk = use! util::list::get(row 0)
+                    set dv = use! util::list::get(row 1)
+                    set dp = use! util::list::get(row 2)
+                    set q_dk = use! util::json::quote(dk)
+                    set q_dv = use! util::json::quote(dv)
+                    set q_dp = use! util::json::quote(dp)
                     set entry_txt = "{ \"name\": " + q_dk + ", \"version\": " + q_dv + ", \"path\": " + q_dp + " }" :str mut
                     if first == false {
                         set entry_txt = "," + entry_txt
@@ -180,7 +180,7 @@ pub fn run: (args :&vec[str]) {
         }
 
         use dasu("compiler:    " + compiler_line)
-        use dasu("owl:         v" + use! util::owl_version())
+        use dasu("owl:         v" + use! util::owl::version())
         use dasu("LLVM:        " + llvm)
         use dasu("language:    Mire")
         use dasu("abi:         1")
@@ -192,11 +192,11 @@ pub fn run: (args :&vec[str]) {
                 set dep_lines = use! util::split(use! util::trim(deps_raw) "\n")
                 set dli = 0 :i64 mut
                 while dli < len(dep_lines) {
-                    set parts = use! util::split(use! util::list_get(dep_lines dli) "|")
+                    set parts = use! util::split(use! util::list::get(dep_lines dli) "|")
                     if len(parts) >= 3 {
-                        set dk = use! util::list_get(parts 0)
-                        set dv = use! util::list_get(parts 1)
-                        set dp = use! util::list_get(parts 2)
+                        set dk = use! util::list::get(parts 0)
+                        set dv = use! util::list::get(parts 1)
+                        set dp = use! util::list::get(parts 2)
                         use dasu("  " + dk + "  " + dv + "  (" + dp + ")")
                     }
                     set dli += 1

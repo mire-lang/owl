@@ -57,14 +57,14 @@ pub fn dependency: (args :&vec[str]) {
             set proceed = false
         }
 
-        if proceed && !use! util::has_project() {
+        if proceed && !use! util::has::project() {
             use dasu("error: must be run from a project directory (no owl.toml found)")
             set proceed = false
         }
 
         if proceed {
             set name_copy = name_arg :str
-            if use! deps::dep_exists(name_copy) {
+            if use! deps::dep::exists(name_copy) {
                 use dasu("error: dependency '" + name_arg + "' already in owl.toml")
                 set proceed = false
             }
@@ -108,8 +108,8 @@ pub fn dependency: (args :&vec[str]) {
                             use dasu(ok_msg)
                         }
                     } else {
-                        set owl_home = use! util::owl_home()
-                        set owl_libs = use! util::owl_home_libs_display()
+                        set owl_home = use! util::owl::home()
+                        set owl_libs = use! util::owl::home::libs::display()
                         set mp = owl_home + "/libs/" + name_arg + "/owl.toml"
                         if !fs::exists(mp) {
                             set err_msg = "error: '" + name_arg + "' not found in " + owl_libs + "/"
@@ -119,7 +119,7 @@ pub fn dependency: (args :&vec[str]) {
                         }
 
                         if proceed {
-                            set version = use! util::toml_get(mp "project" "version") :str mut
+                            set version = use! util::toml::get(mp "project" "version") :str mut
                             if version == "" { set version = "0.1.0" }
                             set real_path = owl_libs + "/" + name_arg
                             set dep_line = name_arg + " = { path = \"" + real_path + "\", version = \"" + version + "\" }"
@@ -136,7 +136,7 @@ pub fn dependency: (args :&vec[str]) {
     return
 }
 
-pub fn remove_registry: (args :&vec[str]) {
+pub fn remove::registry: (args :&vec[str]) {
     set name = use! args::position::get(args 0) :str mut
     if name == "" {
         set name = use! args::flag::value(args "-r")
@@ -165,7 +165,7 @@ pub fn run: (args :&vec[str]) {
             if is_sync { set sync_args = [] :vec[str] mut
             set sync_args = vec::push::str(sync_args "sync")
             use! registry::sync(sync_args) } else {
-                if is_rm { use! dload::remove_registry(args) } else {
+                if is_rm { use! dload::remove::registry(args) } else {
                     use! dload::dependency(args)
                 }
             }
@@ -176,7 +176,7 @@ pub fn run: (args :&vec[str]) {
 /! Public `reg` command. Registry administration is deliberately separate
    from `owl load`: load edits project dependencies, while registry manages
    the configured package indexes in ~/.owl/reg. !/
-pub fn registry_command: (args :&vec[str]) {
+pub fn registry::command: (args :&vec[str]) {
     set action = use! args::position::get(args 0)
     if action == "add" {
         set url_value = use! args::position::get(args 1)

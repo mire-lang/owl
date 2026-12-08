@@ -25,7 +25,7 @@ pub fn owl_load_accepts_local_path: () :bool {
     set sh = vec::push::str(sh "-c")
     set sh = vec::push::str(sh command)
     use proc::run::output("sh" sh)
-    set command_status = proc::run.last_exit()
+    set command_status = proc::run.last::exit()
 
     set after = fs::read(strings::concat(proj_dir "/owl.toml"))
     set recorded = strings::contains(after "blu = { path = \"../blu\" }")

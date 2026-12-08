@@ -18,7 +18,7 @@ pub fn run: (args :&vec[str]) :i64 {
         return 1
     }
     use dasu("current binary: " + owl_bin)
-    use dasu("current version: " + use! util::owl_version())
+    use dasu("current version: " + use! util::owl::version())
     use dasu("")
 
     set remote_url = "https://github.com/Evelynx-Dev/owl.git" mut
@@ -28,7 +28,7 @@ pub fn run: (args :&vec[str]) :i64 {
 
     use dasu("source: " + remote_url)
 
-    set tmp_dir = use! util::ensure_tmp_dir() :str mut
+    set tmp_dir = use! util::ensure::tmp::dir() :str mut
     if tmp_dir == "" {
         use dasu("error: could not create temporary directory")
         return 1
@@ -41,7 +41,7 @@ pub fn run: (args :&vec[str]) :i64 {
     }
 
     use dasu("cloning repository...")
-    use! util::rm_RF(tmp_dir)
+    use! util::rm::RF(tmp_dir)
     set clone_args = [] :vec[str] mut
     set clone_args = vec::push::str(clone_args "--depth")
     set clone_args = vec::push::str(clone_args "1")
@@ -52,7 +52,7 @@ pub fn run: (args :&vec[str]) :i64 {
     if strings::index(clone_ok "fatal") >= 0 || strings::index(clone_ok "error") >= 0 {
         use dasu("error: git clone failed")
         use dasu(clone_ok)
-        use! util::rm_RF(tmp_dir)
+        use! util::rm::RF(tmp_dir)
         return 1
     }
     use dasu("  clone ok")
@@ -60,7 +60,7 @@ pub fn run: (args :&vec[str]) :i64 {
     use dasu("building owl (this may take a moment)...")
     set new_bin = tmp_dir + "/bin/release/main"
 
-    set owl_home = use! util::owl_home()
+    set owl_home = use! util::owl::home()
     set ln_args = [] :vec[str] mut
     set ln_args = vec::push::str(ln_args "-sfn")
     set ln_args = vec::push::str(ln_args owl_home + "/lib/kioto")
@@ -72,11 +72,11 @@ pub fn run: (args :&vec[str]) :i64 {
     set build_args = vec::push::str(build_args "src/main.mire")
     set build_args = vec::push::str(build_args "--release")
     set build_cwd = strings::copy(tmp_dir)
-    set build_out = proc::run::output_cwd("mire" build_args build_cwd true)
+    set build_out = proc::run::output::cwd("mire" build_args build_cwd true)
     if !fs::exists(new_bin) {
         use dasu("error: build failed")
         use dasu(build_out)
-        use! util::rm_RF(tmp_dir)
+        use! util::rm::RF(tmp_dir)
         return 1
     }
     use dasu("  build ok")
@@ -95,16 +95,16 @@ pub fn run: (args :&vec[str]) :i64 {
     set inst_args = vec::push::str(inst_args strings::copy(new_bin))
     set inst_args = vec::push::str(inst_args strings::copy(owl_bin))
     set inst_out = use! proc::run::output("install" inst_args)
-    set install_ok = use! util::extract_install_status(inst_out)
+    set install_ok = use! util::extract::install::status(inst_out)
     if !install_ok {
         use dasu("error: install failed - permission denied or path not found")
         use dasu("try running with sudo:")
         use dasu("  sudo install -m 0755 " + new_bin + " " + owl_bin)
-        use! util::rm_RF(tmp_dir)
+        use! util::rm::RF(tmp_dir)
         return 1
     }
 
-    use! util::rm_RF(tmp_dir)
+    use! util::rm::RF(tmp_dir)
     use dasu("done! owl has been updated.")
     use dasu("restart your shell or run: hash -r")
     return 0

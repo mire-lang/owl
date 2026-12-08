@@ -10,45 +10,45 @@ load kioto::proc
    Owl manages creation and cleanup of the sandbox directory. !/
 
 pub fn init: () :bool {
-    set sandbox_dir = use! util::owl_sandbox_dir()
+    set sandbox_dir = use! util::owl::sandbox::dir()
     if sandbox_dir == "" {
         use dasu("  [FAIL]  sandbox: could not determine home directory")
         return false
     }
     if !fs::exists(sandbox_dir) {
-        use! util::mkdir_p(strings::copy(sandbox_dir))
+        use! util::mkdir::p(strings::copy(sandbox_dir))
     }
     use dasu("  [OK]    sandbox initialized at " + sandbox_dir)
     return true
 }
 
 pub fn path: () :str {
-    return use! util::owl_sandbox_dir()
+    return use! util::owl::sandbox::dir()
 }
 
 pub fn create: (name :&str) :str {
-    set base = use! util::owl_sandbox_dir()
+    set base = use! util::owl::sandbox::dir()
     if base == "" { return "" }
     set dir = strings::concat(base "/") name
     if !fs::exists(dir) {
-        use! util::mkdir_p(strings::copy(dir))
+        use! util::mkdir::p(strings::copy(dir))
     }
     return dir
 }
 
 pub fn cleanup: (name :&str) :bool {
-    set base = use! util::owl_sandbox_dir()
+    set base = use! util::owl::sandbox::dir()
     if base == "" { return false }
     set dir = strings::concat(base "/") name
     if fs::exists(dir) {
-        use! util::rm_RF(dir)
+        use! util::rm::RF(dir)
         return true
     }
     return false
 }
 
 pub fn list: () {
-    set base = use! util::owl_sandbox_dir()
+    set base = use! util::owl::sandbox::dir()
     if base == "" {
         use dasu("  [FAIL]  sandbox: no home directory")
         return
@@ -58,7 +58,7 @@ pub fn list: () {
         return
     }
     use dasu("  sandbox entries:")
-    set entries_str = use! util::list_text(base)
+    set entries_str = use! util::list::text(base)
     set entries = strings::split(entries_str "\n")
     set i = 0 :i64 mut
     while i < vec::len(entries) {
@@ -70,18 +70,18 @@ pub fn list: () {
     }
 }
 
-pub fn run_isolated: (cmd :&str, args :vec[str], sandbox_name :&str) :i64 {
-    set base = use! util::owl_sandbox_dir()
+pub fn run::isolated: (cmd :&str, args :vec[str], sandbox_name :&str) :i64 {
+    set base = use! util::owl::sandbox::dir()
     if base == "" {
         use dasu("  [FAIL]  sandbox: no home directory")
         return 1
     }
     set dir = strings::concat(base "/") sandbox_name
     if !fs::exists(dir) {
-        use! util::mkdir_p(strings::copy(dir))
+        use! util::mkdir::p(strings::copy(dir))
     }
-    set output = proc::run::output_cwd(cmd args dir true)
-    set exit_code = proc::run::last_exit()
+    set output = proc::run::output::cwd(cmd args dir true)
+    set exit_code = proc::run::last::exit()
     return exit_code
 }
 

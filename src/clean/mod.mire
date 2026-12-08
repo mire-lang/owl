@@ -42,7 +42,7 @@ pub fn run: (args :&vec[str]) {
 
     if clean_global {
         /! Global clean: only cache/tmp, NEVER libs/ !/
-        set owl_home = use! util::owl_home()
+        set owl_home = use! util::owl::home()
         set cache_dir = owl_home + "/cache"
         set tmp_dir = owl_home + "/tmp"
         set cleaned = false :bool mut
@@ -65,7 +65,7 @@ pub fn run: (args :&vec[str]) {
         }
 
         if fs::exists(cache_dir) {
-            use! util::rm_RF(cache_dir)
+            use! util::rm::RF(cache_dir)
             if !fs::exists(cache_dir) {
                 use dasu("  [OK]   removed " + cache_dir)
             } else {
@@ -74,7 +74,7 @@ pub fn run: (args :&vec[str]) {
             set cleaned = true
         }
         if fs::exists(tmp_dir) {
-            use! util::rm_RF(tmp_dir)
+            use! util::rm::RF(tmp_dir)
             if !fs::exists(tmp_dir) {
                 use dasu("  [OK]   removed " + tmp_dir)
             } else {
@@ -129,7 +129,7 @@ pub fn run: (args :&vec[str]) {
     /! Actually remove !/
     if clean_bin {
         if fs::exists("bin") {
-            use! util::rm_RF("bin")
+            use! util::rm::RF("bin")
             if !fs::exists("bin") {
                 use dasu("  [OK]   removed bin/")
             } else {
@@ -140,7 +140,7 @@ pub fn run: (args :&vec[str]) {
     }
     if clean_cache {
         if fs::exists("bin/.cache") {
-            use! util::rm_RF("bin/.cache")
+            use! util::rm::RF("bin/.cache")
             if !fs::exists("bin/.cache") {
                 use dasu("  [OK]   removed bin/.cache/")
             } else {
@@ -149,7 +149,7 @@ pub fn run: (args :&vec[str]) {
             set project_has_cleaned = true
         }
         if fs::exists("bin/.owl") {
-            use! util::rm_RF("bin/.owl")
+            use! util::rm::RF("bin/.owl")
             if !fs::exists("bin/.owl") {
                 use dasu("  [OK]   removed bin/.owl/")
             } else {

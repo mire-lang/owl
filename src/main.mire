@@ -49,7 +49,7 @@ load! /src/_externs
 // Keeping this self-contained avoids depending on that. Move it back once the
 // entry module resolves like the others.
 fn deps_tree: () {
-    if !use! util::has_project() {
+    if !use! util::has::project() {
         use dasu("Error: no owl.toml found")
         return
     }
@@ -119,11 +119,11 @@ fn cmd_load: (args :&vec[str]) {
         use dasu("  [FAIL] dependency path must be a single-line TOML string")
         return
     }
-    if !use! util::has_project() {
+    if !use! util::has::project() {
         use dasu("  [FAIL] no owl.toml found")
         return
     }
-    if use! deps::dep_exists(name) {
+    if use! deps::dep::exists(name) {
         use dasu("  [FAIL] dependency '" + name + "' already exists in owl.toml")
         return
     }
@@ -166,7 +166,7 @@ pub fn main: () {
        owl's own package store (~/.owl) is authorised as a second, narrow root.
        This has to happen before any other filesystem work. !/
     set owl_home_for_sandbox = strings::concat(env::var("HOME") "/.owl")
-    use! util::authorise_tool_home(owl_home_for_sandbox)
+    use! util::authorise::tool::home(owl_home_for_sandbox)
 
     set args = env_args()
     set n = vec::len(args)
@@ -188,57 +188,57 @@ pub fn main: () {
     set args_ok = use! args::validate(cmd args)
     if !args_ok { exit(1) }
 // Mire's match does not dispatch on string variables; use independent ifs with early return.
-// Mire moves `args` on the first call, so copy it per subcommand via util::copy_args.
+// Mire moves `args` on the first call, so copy it per subcommand via util::copy::args.
     if cmd == "build" {
-        use! build::compile(use! util::copy_args(args) false)
+        use! build::compile(use! util::copy::args(args) false)
         return
     }
     if cmd == "run" {
-        use! build::compile(use! util::copy_args(args) true)
+        use! build::compile(use! util::copy::args(args) true)
         return
     }
     if cmd == "test" {
-        use! check::run_tests(use! util::copy_args(args))
+        use! check::run::tests(use! util::copy::args(args))
         return
     }
     if cmd == "check" {
-        use! check::checkup(use! util::copy_args(args))
+        use! check::checkup(use! util::copy::args(args))
         return
     }
     if cmd == "info" {
-        use! info::run(use! util::copy_args(args))
+        use! info::run(use! util::copy::args(args))
         return
     }
     if cmd == "checkup" {
-        use! check::checkup(use! util::copy_args(args))
+        use! check::checkup(use! util::copy::args(args))
         return
     }
     if cmd == "profile" {
-        use! profile::run(use! util::copy_args(args))
+        use! profile::run(use! util::copy::args(args))
         return
     }
     if cmd == "new" {
-        use! new::run(use! util::copy_args(args))
+        use! new::run(use! util::copy::args(args))
         return
     }
     if cmd == "clean" {
-        use! clean::run(use! util::copy_args(args))
+        use! clean::run(use! util::copy::args(args))
         return
     }
     if cmd == "load" {
-        use! cmd_load(use! util::copy_args(args))
+        use! cmd_load(use! util::copy::args(args))
         return
     }
     if cmd == "install" {
-        use! install::run_simple(use! util::copy_args(args))
+        use! install::run::simple(use! util::copy::args(args))
         return
     }
     if cmd == "export" {
-        use! export::run(use! util::copy_args(args))
+        use! export::run(use! util::copy::args(args))
         return
     }
     if cmd == "reg" {
-        use! registry::run(use! util::copy_args(args))
+        use! registry::run(use! util::copy::args(args))
         return
     }
     if cmd == "deps" {
@@ -247,18 +247,18 @@ pub fn main: () {
     }
     if cmd == "clean-cache" {
         /! clean-cache is an alias for clean --cache --dry-run (old --keep behavior) !/
-        set new_args = use! util::copy_args(args) :vec[str] mut
+        set new_args = use! util::copy::args(args) :vec[str] mut
         set new_args = vec::push::str(new_args "--cache")
         set new_args = vec::push::str(new_args "--dry-run")
         use! clean::run(new_args)
         return
     }
     if cmd == "gc" {
-        use! gc::run(use! util::copy_args(args))
+        use! gc::run(use! util::copy::args(args))
         return
     }
     if cmd == "upgrade" {
-        use! upgrade::run(use! util::copy_args(args))
+        use! upgrade::run(use! util::copy::args(args))
         return
     }
     if cmd == "help" {
@@ -266,23 +266,23 @@ pub fn main: () {
         return
     }
     if cmd == "server" {
-        use! server::run(use! util::copy_args(args))
+        use! server::run(use! util::copy::args(args))
         return
     }
     if cmd == "sandbox" {
-        use! sandbox::run(use! util::copy_args(args))
+        use! sandbox::run(use! util::copy::args(args))
         return
     }
     if cmd == "os" {
-        use! os::run(use! util::copy_args(args))
+        use! os::run(use! util::copy::args(args))
         return
     }
     if cmd == "deps-db" {
-        use! deps_db::run(use! util::copy_args(args))
+        use! deps_db::run(use! util::copy::args(args))
         return
     }
     if cmd == "pkgbuild" {
-        use! pkgbuild::run(use! util::copy_args(args))
+        use! pkgbuild::run(use! util::copy::args(args))
         return
     }
     if cmd == "-h" {

@@ -14,7 +14,7 @@ pub fn exists: () :bool {
 /! Get a specific field from a lockfile package entry by name.
    Fields: "version", "path", "registry", "abi"
 !/
-pub fn get_field: (pkg_name :str field_name :str) :str {
+pub fn get::field: (pkg_name :str field_name :str) :str {
     set val = "" :str mut
     if !use! lockfile::exists() { return val }
 
@@ -42,7 +42,7 @@ pub fn get_field: (pkg_name :str field_name :str) :str {
         if field_name == "abi" {
             set vend = strings::index(after_val "\n") :i64 mut
             if vend < 0 { set vend = len(after_val) }
-            set val = use! util::trim_substr(after_val 0 vend)
+            set val = use! util::trim::substr(after_val 0 vend)
         } else {
             set vend = strings::index(after_val "\"")
             if vend >= 0 { set val = strings::substr(after_val 0 vend) }
@@ -52,7 +52,7 @@ pub fn get_field: (pkg_name :str field_name :str) :str {
     return val
 }
 
-pub fn in_sync: () :bool {
+pub fn in::sync: () :bool {
     set ok = false :bool mut
     if use! lockfile::exists() {
         set content = fs::read("owl.lock")
@@ -60,19 +60,19 @@ pub fn in_sync: () :bool {
             /! The manifest digest catches changes outside dependency lines
                (cfg, paths, publisher and security settings). This makes a
                lockfile stale as soon as owl.toml changes materially. !/
-            set expected_manifest = use! util::sha256sum_hex("owl.toml")
+            set expected_manifest = use! util::sha256sum::hex("owl.toml")
             set lock_content = strings::copy(content)
-            set locked_manifest = use! util::toml_get_from_string(lock_content "lock" "manifest-sha256")
+            set locked_manifest = use! util::toml::get::from::string(lock_content "lock" "manifest-sha256")
             if locked_manifest == "" || expected_manifest == "" || locked_manifest != expected_manifest {
                 return false
             }
             if strings::contains(content "no dependencies") {
-                set ok = use! deps::count_deps() == 0
+                set ok = use! deps::count::deps() == 0
             } else {
         set lock_str = use! lockfile::packages()
                 set lock_str_len = len(lock_str)
-                set toml_names = use! deps::get_dep_names()
-                set toml_count = use! deps::count_deps()
+                set toml_names = use! deps::get::dep::names()
+                set toml_count = use! deps::count::deps()
 
                 set lock_count = 0 :i64 mut
                 set lcount_pos = 0 :i64 mut
@@ -83,7 +83,7 @@ pub fn in_sync: () :bool {
                         if use! util::trim(lrem) != "" { set lock_count += 1 }
                         set lcount_pos = lock_str_len
                     } else {
-                        if use! util::trim_substr(lock_str lcount_pos lnl) != "" { set lock_count += 1 }
+                        if use! util::trim::substr(lock_str lcount_pos lnl) != "" { set lock_count += 1 }
                         set lcount_pos = lcount_pos + lnl + 1
                     }
                 }
@@ -124,11 +124,11 @@ if nl0 < 0 { set end = nlen } else { set end = pos + nl0 }
                                 set dn2 = strings::copy(dep_name)
                                 set dn3 = strings::copy(dep_name)
                                 set dn4 = strings::copy(dep_name)
-                                set tv = use! deps::get_dep_field(dn1 "version")
-                                set lv = use! lockfile::get_field(dn2 "version")
+                                set tv = use! deps::get::dep::field(dn1 "version")
+                                set lv = use! lockfile::get::field(dn2 "version")
                                 if tv != "" && lv != "" && tv != lv { set found = false }
-                                set tp = use! deps::get_dep_field(dn3 "path")
-                                set lp = use! lockfile::get_field(dn4 "path")
+                                set tp = use! deps::get::dep::field(dn3 "path")
+                                set lp = use! lockfile::get::field(dn4 "path")
                                 if tp != "" && lp != "" && tp != lp { set found = false }
                             }
                             if !found { set ok = false }
@@ -193,7 +193,7 @@ set pos = 0 :i64 mut
                 if use! util::trim(remaining) != "" { set count += 1 }
                 set running = false
             } else {
-                if use! util::trim_substr(names pos nl_c) != "" { set count += 1 }
+                if use! util::trim::substr(names pos nl_c) != "" { set count += 1 }
                 set pos = pos + nl_c + 1
                 if pos >= gen_nlen { set running = false }
             }
@@ -204,13 +204,13 @@ set pos = 0 :i64 mut
 
 pub fn generate: () :bool {
     set ok = false :bool mut
-    set dep_count = use! deps::count_deps()
+    set dep_count = use! deps::count::deps()
 
     // Determine lockfile version - default to V3
-    set lock_version = use! util::toml_get("owl.toml" "owl@lock" "version") :str mut
+    set lock_version = use! util::toml::get("owl.toml" "owl@lock" "version") :str mut
     if lock_version == "" {
         set lock_version = "3"
-        use! util::toml_set("owl.toml" "owl@lock" "version" "3")
+        use! util::toml::set("owl.toml" "owl@lock" "version" "3")
     }
 
     /! If no [dependencies] entries exist, scan source files for `load`
@@ -219,15 +219,15 @@ pub fn generate: () :bool {
        explicitly configured with `owl load` or `owl checkup --fix loads`.
     !/
     if dep_count == 0 {
-        set scanned = use! util::scan_load_packages()
-        set lib_dir = use! util::owl_home_libs()
-        set lib_display = use! util::owl_home_libs_display()
+        set scanned = use! util::scan::load::packages()
+        set lib_dir = use! util::owl::home::libs()
+        set lib_display = use! util::owl::home::libs::display()
 if scanned == "" {
-            set manifest_hash = use! util::sha256sum_hex("owl.toml") :str mut
+            set manifest_hash = use! util::sha256sum::hex("owl.toml") :str mut
             use fs::write("owl.lock" "# Generated by owl - do not edit manually\n\n[lock]\nmanifest-sha256 = \"" + manifest_hash + "\"\n\n# no dependencies\n")
             set ok = true
         } else {
-            set manifest_hash = use! util::sha256sum_hex("owl.toml")
+            set manifest_hash = use! util::sha256sum::hex("owl.toml")
             set header = "# Generated by owl - do not edit manually\n\n[lock]\nmanifest-sha256 = \"" + manifest_hash + "\"\n\n"
             set content = header :str mut
             set first = true :bool mut
@@ -244,7 +244,7 @@ if scanned == "" {
                 if pkg != "" {
                     set toml_path = lib_dir + "/" + pkg + "/owl.toml"
                     if fs::exists(toml_path) {
-                        set ver = use! util::toml_get(toml_path "project" "version") :str mut
+                        set ver = use! util::toml::get(toml_path "project" "version") :str mut
                         if ver == "" { set ver = "0.1.0" }
                         if !first { set content = content + "\n" } else { set first = false }
                         set entry = "[[package]]\n" :str mut
@@ -260,12 +260,12 @@ if scanned == "" {
             set ok = true
         }
     } else {
-        set manifest_hash = use! util::sha256sum_hex("owl.toml")
+        set manifest_hash = use! util::sha256sum::hex("owl.toml")
         set header = "# Generated by owl - do not edit manually\n\n[lock]\nmanifest-sha256 = \"" + manifest_hash + "\"\n\n"
         
-        set names = use! deps::get_dep_names()
+        set names = use! deps::get::dep::names()
         if names == "" {
-            set sha_main = use! util::sha256sum_hex("owl.toml")
+            set sha_main = use! util::sha256sum::hex("owl.toml")
             set empty_lock = "# Generated by owl - do not edit manually\n\n[lock]\nmanifest-sha256 = \"" + sha_main + "\"\n\n"
             use fs::write("owl.lock" empty_lock)
             // Keep a copy under bin/.owl keyed by the manifest digest, so
@@ -274,8 +274,8 @@ if scanned == "" {
             // ownership issues"), which left --fix able to report success while
             // restoring nothing.
             if sha_main != "" {
-                set out_dir_empty = use! util::config_required("paths" "output")
-                use! cache::put_resolution(out_dir_empty sha_main empty_lock)
+                set out_dir_empty = use! util::config::required("paths" "output")
+                use! cache::put::resolution(out_dir_empty sha_main empty_lock)
             }
         } else {
             /! Collect package entries in a vector for double-write !/
@@ -295,21 +295,21 @@ if scanned == "" {
                 set pos = end + 1
                 if dep_name != "" {
                     set dname = dep_name :str mut
-                    set version = use! deps::get_dep_field(dname "version") :str mut
+                    set version = use! deps::get::dep::field(dname "version") :str mut
                     set dname2 = dep_name :str mut
-                    set path = use! deps::get_dep_field(dname2 "path") :str mut
+                    set path = use! deps::get::dep::field(dname2 "path") :str mut
                     set dname3 = dep_name :str mut
-                    set abi = use! deps::get_dep_field(dname3 "abi") :str mut
+                    set abi = use! deps::get::dep::field(dname3 "abi") :str mut
                     set dname4 = dep_name :str mut
-                    set registry = use! deps::get_dep_field(dname4 "registry") :str mut
+                    set registry = use! deps::get::dep::field(dname4 "registry") :str mut
                     if path == "" && version != "" {
-                        set resolved_version = use! semver::resolve_from_registry(dep_name version)
+                        set resolved_version = use! semver::resolve::from::registry(dep_name version)
                         if resolved_version != "" { set version = resolved_version }
                     }
                     if registry == "" && path == "" {
-                        set reg_dir = use! util::owl_home_registries()
+                        set reg_dir = use! util::owl::home::registries()
                         set reg_arg = strings::copy(reg_dir)
-                        set reg_list = use! util::list_text(reg_arg)
+                        set reg_list = use! util::list::text(reg_arg)
                         set rpos = 0 :i64 mut
                         set rlen = len(reg_list)
                         set resolved = false :bool mut
@@ -354,21 +354,21 @@ if scanned == "" {
                 set pos3 = end3 + 1
                 if dep_name3 != "" {
                     set dname = dep_name3 :str mut
-                    set version = use! deps::get_dep_field(dname "version") :str mut
+                    set version = use! deps::get::dep::field(dname "version") :str mut
                     set dname2 = dep_name3 :str mut
-                    set path = use! deps::get_dep_field(dname2 "path")
+                    set path = use! deps::get::dep::field(dname2 "path")
                     set dname3 = dep_name3 :str mut
-                    set abi = use! deps::get_dep_field(dname3 "abi")
+                    set abi = use! deps::get::dep::field(dname3 "abi")
                     set dname4 = dep_name3 :str mut
-                    set registry = use! deps::get_dep_field(dname4 "registry") :str mut
+                    set registry = use! deps::get::dep::field(dname4 "registry") :str mut
                     if path == "" && version != "" {
-                        set resolved_version = use! semver::resolve_from_registry(dep_name3 version)
+                        set resolved_version = use! semver::resolve::from::registry(dep_name3 version)
                         if resolved_version != "" { set version = resolved_version }
                     }
                     if registry == "" && path == "" {
-                        set reg_dir = use! util::owl_home_registries()
+                        set reg_dir = use! util::owl::home::registries()
                         set reg_arg = strings::copy(reg_dir)
-                        set reg_list = use! util::list_text(reg_arg)
+                        set reg_list = use! util::list::text(reg_arg)
                         set rpos = 0 :i64 mut
                         set rlen = len(reg_list)
                         set resolved = false :bool mut
@@ -403,20 +403,20 @@ if scanned == "" {
                         if fs::exists(meta_path) {
                             set mp1 = meta_path :str
                             set mp2 = meta_path :str
-                            set compiler = use! util::toml_get(mp1 "package" "compiler")
-                            set language = use! util::toml_get(mp2 "package" "language")
+                            set compiler = use! util::toml::get(mp1 "package" "compiler")
+                            set language = use! util::toml::get(mp2 "package" "language")
                         }
                         set meta_path = path + "/meta.toml"
                         if fs::exists(meta_path) {
                             set mp1 = meta_path :str
                             set mp2 = meta_path :str
-                            set compiler = use! util::toml_get(mp1 "package" "compiler")
-                            set language = use! util::toml_get(mp2 "package" "language")
+                            set compiler = use! util::toml::get(mp1 "package" "compiler")
+                            set language = use! util::toml::get(mp2 "package" "language")
                         }
                         if compiler == "" {
                             set owl_at = path + "/owl.toml"
                             if fs::exists(owl_at) {
-                                set compiler = use! util::toml_get(owl_at "build" "compiler")
+                                set compiler = use! util::toml::get(owl_at "build" "compiler")
                             }
                         }
                     }
@@ -435,7 +435,7 @@ if scanned == "" {
             }
             
             /! Build both content strings from entries !/
-            set sha = use! util::sha256sum_hex("owl.toml")
+            set sha = use! util::sha256sum::hex("owl.toml")
             set sha_cache = strings::copy(sha)
             /! Build both content strings from entries !/
             set content_owl = header :str mut
@@ -448,8 +448,8 @@ if scanned == "" {
             set main_content = header + vec::join(entries "") :str mut
             use fs::write("owl.lock" main_content)
             if sha_cache != "" {
-                set out_dir_deps = use! util::config_required("paths" "output")
-                use! cache::put_resolution(out_dir_deps sha_cache main_content)
+                set out_dir_deps = use! util::config::required("paths" "output")
+                use! cache::put::resolution(out_dir_deps sha_cache main_content)
             }
             set ok = true
         }
@@ -463,7 +463,7 @@ pub fn ensure: () :bool {
         /! Fresh project: auto-generate V3 lockfile with owl.toml manifest hash
          and no locked dependencies yet.
          !/
-        set manifest_hash_ensure = use! util::sha256sum_hex("owl.toml") :str mut
+        set manifest_hash_ensure = use! util::sha256sum::hex("owl.toml") :str mut
         set content = "# Generated by owl - do not edit manually\n\n[lock]\nmanifest-sha256 = \"" + manifest_hash_ensure + "\"\n\n# no dependencies\n"
         use fs::write("owl.lock" content)
         use dasu("  [OK]   lockfile auto-generated for fresh project (V3)")
@@ -472,12 +472,12 @@ pub fn ensure: () :bool {
         !/
         set lock_content = fs::read("owl.lock")
         if lock_content != "" {
-            set expected_manifest = use! util::toml_get_from_string(lock_content "lock" "manifest-sha256")
-            set current_manifest = use! util::sha256sum_hex("owl.toml")
+            set expected_manifest = use! util::toml::get::from::string(lock_content "lock" "manifest-sha256")
+            set current_manifest = use! util::sha256sum::hex("owl.toml")
             if expected_manifest != current_manifest {
                 /! owl.toml has changed: apply update@lock policy.
                  !/
-                set cfg_lock = use! util::toml_get("owl.toml" "cfg" "lock") :str mut
+                set cfg_lock = use! util::toml::get("owl.toml" "cfg" "lock") :str mut
                 if cfg_lock == "" || cfg_lock == "1" {
                     /! Default: auto-generate without interactive prompt.
                      !/
@@ -575,7 +575,7 @@ pub fn validate: () :bool {
                 set entry_ok = true :bool mut
 
                 if pkg_path != "" {
-                    set pkg_path_check = use! util::expand_home(pkg_path)
+                    set pkg_path_check = use! util::expand::home(pkg_path)
                     if !fs::exists(pkg_path_check) {
                         use dasu("  [FAIL] lockfile/" + pkg_name + ": path not found (" + pkg_path + ")")
                         set entry_ok = false
@@ -607,9 +607,9 @@ pub fn validate: () :bool {
         use dasu("  [OK]   lockfile: no packages")
     } else {
         if valid_count == pkg_count {
-            use dasu("  [OK]   lockfile: " + use! util::i64_to_string(valid_count) + "/" + use! util::i64_to_string(pkg_count) + " entries valid")
+            use dasu("  [OK]   lockfile: " + use! util::i64::to::string(valid_count) + "/" + use! util::i64::to::string(pkg_count) + " entries valid")
         } else {
-            use dasu("  [FAIL] lockfile: " + use! util::i64_to_string(valid_count) + "/" + use! util::i64_to_string(pkg_count) + " entries valid")
+            use dasu("  [FAIL] lockfile: " + use! util::i64::to::string(valid_count) + "/" + use! util::i64::to::string(pkg_count) + " entries valid")
         }
     }
 
@@ -704,7 +704,7 @@ pub fn all: () :bool {
     }
 
     use dasu("")
-    use dasu("  installed: " + use! util::i64_to_string(installed) + ", skipped: " + use! util::i64_to_string(skipped) + ", failed: " + use! util::i64_to_string(failed))
+    use dasu("  installed: " + use! util::i64::to::string(installed) + ", skipped: " + use! util::i64::to::string(skipped) + ", failed: " + use! util::i64::to::string(failed))
     return ok
 }
 
@@ -713,8 +713,8 @@ pub fn all: () :bool {
    reach the network (tarball URLs) are passed as argv, never interpolated
    into a shell command line.
 !/
-pub fn install_one: (pkg_name :str pkg_ver :str registry_name :str) {
-    set reg_dir = use! util::owl_home_registries()
+pub fn install::one: (pkg_name :str pkg_ver :str registry_name :str) {
+    set reg_dir = use! util::owl::home::registries()
     set idx_path = reg_dir + "/" + registry_name + "/index.toml"
 
     if !fs::exists(idx_path) {
@@ -730,7 +730,7 @@ pub fn install_one: (pkg_name :str pkg_ver :str registry_name :str) {
     set tarball_line = "" :str mut
     set sha256_line = "" :str mut
     while gi < gnl {
-        set gline = use! util::trim(use! util::list_get(glines gi))
+        set gline = use! util::trim(use! util::list::get(glines gi))
         set eq = strings::index(gline "=")
         if eq > 0 {
             set after = strings::substr(gline eq + 1 9999) :str mut
@@ -760,8 +760,8 @@ pub fn install_one: (pkg_name :str pkg_ver :str registry_name :str) {
     set reg_json_path = reg_dir + "/" + registry_name + "/registry.json"
     if fs::exists(reg_json_path) {
         set reg_content = fs::read(reg_json_path)
-        set reg_url = use! util::json_get_str(reg_content "url") :str mut
-        if reg_url == "" { set reg_url = use! util::json_get_str(reg_content "name") }
+        set reg_url = use! util::json::get::str(reg_content "url") :str mut
+        if reg_url == "" { set reg_url = use! util::json::get::str(reg_content "name") }
     }
 
     if reg_url == "" {
@@ -770,8 +770,8 @@ pub fn install_one: (pkg_name :str pkg_ver :str registry_name :str) {
     }
 
     set tarball_url = reg_url + "/" + tarball_line
-    set tarball_file = use! util::owl_home() + "/cache/tarballs/" + pkg_name + "-" + pkg_ver + ".tar.zst"
-    use! util::mkdir_p(use! util::owl_home() + "/cache/tarballs")
+    set tarball_file = use! util::owl::home() + "/cache/tarballs/" + pkg_name + "-" + pkg_ver + ".tar.zst"
+    use! util::mkdir::p(use! util::owl::home() + "/cache/tarballs")
 
     use dasu("    downloading " + tarball_url + " ...")
     set curl_args = [] :vec[str] mut
@@ -791,34 +791,34 @@ pub fn install_one: (pkg_name :str pkg_ver :str registry_name :str) {
     set stat_args = vec::push::str(stat_args "-c")
     set stat_args = vec::push::str(stat_args "%s")
     set stat_args = vec::push::str(stat_args strings::copy(tarball_file))
-    set file_size = use! util::file_size(tarball_file)
+    set file_size = use! util::file::size(tarball_file)
     if file_size == 0 {
-        use! util::rm_RF(tarball_file)
+        use! util::rm::RF(tarball_file)
         use dasu("  [FAIL] " + pkg_name + ": download failed (empty file)")
         return
     }
 
     if sha256_line != "" {
         use dasu("    verifying SHA-256...")
-        set actual = use! util::sha256sum_hex(tarball_file)
+        set actual = use! util::sha256sum::hex(tarball_file)
         if actual != "" && actual != sha256_line {
-            use! util::rm_RF(tarball_file)
+            use! util::rm::RF(tarball_file)
             use dasu("  [FAIL] " + pkg_name + ": SHA-256 mismatch")
             return
         }
         use dasu("    SHA-256 OK")
     }
 
-    set pkg_dir = use! util::owl_home_libs() + "/" + pkg_name
+    set pkg_dir = use! util::owl::home::libs() + "/" + pkg_name
     set pkg_dir2 = pkg_dir :str
     set pkg_dir3 = pkg_dir :str
     set pkg_dir4 = pkg_dir :str
-    use! util::mkdir_p(pkg_dir)
+    use! util::mkdir::p(pkg_dir)
     use dasu("    extracting...")
-    set archive_status = use! util::extract_archive(tarball_file pkg_dir2)
+    set archive_status = use! util::extract::archive(tarball_file pkg_dir2)
     if archive_status != 0 {
         use dasu("  [FAIL] " + pkg_name + ": libarchive/zstd extraction failed")
-        use! util::rm_RF(tarball_file)
+        use! util::rm::RF(tarball_file)
         return
     }
 
@@ -827,14 +827,14 @@ pub fn install_one: (pkg_name :str pkg_ver :str registry_name :str) {
         set meta = "[package]\n" :str mut
         set meta = meta + "name = \"" + pkg_name + "\"\n"
         set meta = meta + "version = \"" + pkg_ver + "\"\n"
-        set meta = meta + "compiler = \"" + use! util::compiler_cmd() + "\"\n"
-        set meta = meta + "abi = " + use! util::abi_version() + "\n"
-        set meta = meta + "language = \"" + use! util::language_version() + "\"\n"
-        use! util::write_file(meta_path meta)
+        set meta = meta + "compiler = \"" + use! util::compiler::cmd() + "\"\n"
+        set meta = meta + "abi = " + use! util::abi::version() + "\n"
+        set meta = meta + "language = \"" + use! util::language::version() + "\"\n"
+        use! util::write::file(meta_path meta)
     }
 
-    use! util::fs_make_readonly(pkg_dir4)
-    use! util::rm_RF(tarball_file)
+    use! util::perm::make::readonly(pkg_dir4)
+    use! util::rm::RF(tarball_file)
     use dasu("  [OK]   installed " + pkg_name + " v" + pkg_ver)
 }
 
@@ -843,13 +843,13 @@ pub fn install_one: (pkg_name :str pkg_ver :str registry_name :str) {
    `<pkg>@<version>`. The digest is generated and persisted on first use; later
    calls verify the installed manifest has not changed. Returns "" when the
    package is not installed or hashing fails. !/
-pub fn dependency_checksum: (pkg_name :str, installed_version :str) :str {
+pub fn dependency::checksum: (pkg_name :str, installed_version :str) :str {
     set key = pkg_name + "@" + installed_version
-    set store = use! util::expand_home("~/.owl/cache/lockfile_checksums")
-    set meta_path = use! util::expand_home("~/.owl/libs/" + pkg_name + "/meta.toml")
+    set store = use! util::expand::home("~/.owl/cache/lockfile_checksums")
+    set meta_path = use! util::expand::home("~/.owl/libs/" + pkg_name + "/meta.toml")
     if !fs::exists(meta_path) { return "" }
 
-    set expected = use! checksum::store_get(store key)
+    set expected = use! checksum::store::get(store key)
     set actual = use! checksum::file(meta_path)
 
     if expected != "" {
@@ -863,13 +863,13 @@ pub fn dependency_checksum: (pkg_name :str, installed_version :str) :str {
     }
 
     if actual == "" { return "" }
-    use! util::mkdir_p(use! util::expand_home("~/.owl/cache"))
-    use! checksum::store_put(store key actual)
+    use! util::mkdir::p(use! util::expand::home("~/.owl/cache"))
+    use! checksum::store::put(store key actual)
     use dasu("  [OK]   checksum guardado para " + key)
     return actual
 }
 
-pub fn exports_verified: (pkg_name :str) :bool {
+pub fn exports::verified: (pkg_name :str) :bool {
     set ok = true :bool mut
     set lib_path = "~/.owl/libs/" + pkg_name :str mut
     if !fs::exists(lib_path) {
@@ -897,7 +897,7 @@ pub fn exports_verified: (pkg_name :str) :bool {
     return true
 }
 
-pub fn lockfile_status: (owl_config_lock :bool cfg_update_lock :str) :str {
+pub fn lockfile::status: (owl_config_lock :bool cfg_update_lock :str) :str {
     set update_mode = cfg_update_lock :str mut
     if cfg_update_lock == "Build" {
         set update_mode = "always en build"
@@ -908,7 +908,7 @@ pub fn lockfile_status: (owl_config_lock :bool cfg_update_lock :str) :str {
     }
     set lock_i = 0 :i64 mut
     if owl_config_lock { set lock_i = 1 }
-    set status = "lockfile V3 status: lock=" + use! util::i64_to_string(lock_i) + " update@lock=" + update_mode :str mut
+    set status = "lockfile V3 status: lock=" + use! util::i64::to::string(lock_i) + " update@lock=" + update_mode :str mut
     if owl_config_lock {
         set status = status + " (active) - lockfile V3 generará checksum sha512"
     } else {
@@ -919,17 +919,17 @@ pub fn lockfile_status: (owl_config_lock :bool cfg_update_lock :str) :str {
 
 /! Restore owl.lock from canonical cache copy (owl checkup --fix lock).
    Returns true if restored successfully. !/
-pub fn fix_lock: () :bool {
-    if !use! util::has_project() { return false }
-    set sha = use! util::sha256sum_hex("owl.toml")
+pub fn fix::lock: () :bool {
+    if !use! util::has::project() { return false }
+    set sha = use! util::sha256sum::hex("owl.toml")
     if sha == "" { return false }
-    set out_dir_fix = use! util::config_required("paths" "output")
-    set cached_lock = use! cache::resolution_path(out_dir_fix sha)
+    set out_dir_fix = use! util::config::required("paths" "output")
+    set cached_lock = use! cache::resolution::path(out_dir_fix sha)
     if !fs::exists(cached_lock) { return false }
     /! Verify cached lock matches current owl.toml manifest !/
     set cached_content = fs::read(cached_lock)
-    set cached_manifest = use! util::toml_get_from_string(cached_content "lock" "manifest-sha256")
-    set current_manifest = use! util::sha256sum_hex("owl.toml")
+    set cached_manifest = use! util::toml::get::from::string(cached_content "lock" "manifest-sha256")
+    set current_manifest = use! util::sha256sum::hex("owl.toml")
     if cached_manifest != "" && cached_manifest == current_manifest {
         /! Read the file again to avoid ownership issues !/
         set restored_content = fs::read(cached_lock)

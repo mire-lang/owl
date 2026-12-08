@@ -271,9 +271,9 @@ out of the box. `owl test` still discovers test files under `[paths].tests`.
 - **`owl load <name> [version]`** — adds a dependency to `[dependencies]` in `owl.toml`. Without a version it uses a local path `~/.owl/libs/<name>`; with a version it declares a versioned registry dependency. Follow with `owl install` to resolve.
 
 **Fixed**
-- **CLI flag validation rejected valid flags** — `args::allowed_flags()` for `build`, `run`, and `test` did not declare flags that `build::compile()` and `build::test_config()` already handle. Every flag the compiler understands is now declared.
+- **CLI flag validation rejected valid flags** — `args::allowed::flags()` for `build`, `run`, and `test` did not declare flags that `build::compile()` and `build::test::config()` already handle. Every flag the compiler understands is now declared.
 - **Version inconsistency** — README said `v1.3.0`, `owl.toml` said `1.4.0`, and the fallback constant said `1.2.4`. All now report `v1.3.0`, read from `[project] version` in `owl.toml`.
-- **`owl info` hardcoded `mire`** — `info::run()` invoked `mire --version` directly instead of `util::compiler_cmd()`, ignoring `[build] compiler` and `MIRE_COMPILER`. Now resolves through `compiler_cmd()`.
+- **`owl info` hardcoded `mire`** — `info::run()` invoked `mire --version` directly instead of `util::compiler::cmd()`, ignoring `[build] compiler` and `MIRE_COMPILER`. Now resolves through `compiler::cmd()`.
 - **`owl new` template mismatch** — scaffolded `src/main.mr` with `pub fn main: () :i64`, but the codebase uses `code/main.mire` with `pub fn main: ()`. Template now matches codebase conventions.
 
 **Documentation**

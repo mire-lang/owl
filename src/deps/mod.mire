@@ -5,7 +5,7 @@ load kioto::env
 load! /src/util
 load! /src/dep_resolver
 
-pub fn deps_section: () :str {
+pub fn deps::section: () :str {
     set section = "" :str mut
     set content = fs::read("owl.toml")
     set marker = "[dependencies]"
@@ -19,9 +19,9 @@ pub fn deps_section: () :str {
     return section
 }
 
-pub fn find_dep_raw: (dep_name :str) :str {
+pub fn find::dep::raw: (dep_name :str) :str {
     set result = "" :str mut
-    set section = use! deps::deps_section()
+    set section = use! deps::deps::section()
     if section != "" {
         set search_a = "\n" + dep_name + " = "
         set pos = strings::index(section search_a) :i64 mut
@@ -45,7 +45,7 @@ pub fn find_dep_raw: (dep_name :str) :str {
     return result
 }
 
-pub fn extract_field: (tbl :str, field :str) :str {
+pub fn extract::field: (tbl :str, field :str) :str {
     set val = "" :str mut
     set trimmed = use! util::trim(tbl) :str mut
     set trimmed = use! util::trim(trimmed)
@@ -81,36 +81,36 @@ pub fn extract_field: (tbl :str, field :str) :str {
     return val
 }
 
-pub fn get_dep_field: (dep_name :str, field :str) :str {
+pub fn get::dep::field: (dep_name :str, field :str) :str {
     set result = "" :str mut
     set cfg_name = strings::copy(dep_name)
     set cfg_field = strings::copy(field)
     set raw_field = strings::copy(field)
-    set raw = use! deps::find_dep_raw(dep_name)
-    if raw != "" { set result = use! deps::extract_field(raw raw_field) }
+    set raw = use! deps::find::dep::raw(dep_name)
+    if raw != "" { set result = use! deps::extract::field(raw raw_field) }
     if result == "" {
         set cfg_file = use! util::cfg::package(cfg_name)
         if fs::exists(cfg_file) {
             set cfg_content = fs::read(cfg_file)
             set cfg_content_sha = strings::copy(cfg_content)
             set cfg_content_value = strings::copy(cfg_content)
-            set cfg_verified = use! deps::extract_field(cfg_content "verified")
-            set cfg_sha = use! deps::extract_field(cfg_content_sha "sha256")
+            set cfg_verified = use! deps::extract::field(cfg_content "verified")
+            set cfg_sha = use! deps::extract::field(cfg_content_sha "sha256")
             if cfg_verified == "true" && cfg_sha != "" {
-                set result = use! deps::extract_field(cfg_content_value cfg_field)
+                set result = use! deps::extract::field(cfg_content_value cfg_field)
             }
         }
     }
     return result
 }
 
-pub fn dep_exists: (dep_name :str) :bool {
-    return use! deps::get_dep_field(dep_name "path") != ""
+pub fn dep::exists: (dep_name :str) :bool {
+    return use! deps::get::dep::field(dep_name "path") != ""
 }
 
-pub fn get_dep_names: () :str {
+pub fn get::dep::names: () :str {
     set result = "" :str mut
-    set section = use! deps::deps_section()
+    set section = use! deps::deps::section()
     if section != "" {
         set content = "\n" + section
         set clen = len(content)
@@ -131,7 +131,7 @@ pub fn get_dep_names: () :str {
             if trimmed != "" && !is_comment && !use! util::startswith(trimmed "[") {
                 set eq_pos = strings::index(trimmed "=")
                 if eq_pos >= 0 {
-                    set key = use! util::trim_substr(trimmed 0 eq_pos)
+                    set key = use! util::trim::substr(trimmed 0 eq_pos)
                     if key != "" {
                         if result != "" { set result = result + "\n" + key } else { set result = key }
                     }
@@ -146,10 +146,10 @@ pub fn get_dep_names: () :str {
 /! Build the explicit search path handed to Avenys. Owl has already resolved
    each dependency; the compiler receives these directories and does not parse
    the project's dependency table. !/
-pub fn compiler_lib_dirs: () :str {
+pub fn compiler::lib::dirs: () :str {
     set configured_dirs = env::var("OWL_COMPILER_LIBS")
     if configured_dirs != "" {
-        return use! util::expand_home(configured_dirs)
+        return use! util::expand::home(configured_dirs)
     }
     /! Avenys receives real filesystem paths, not the display form
        `~/.owl/libs`. Keeping the expansion here also makes local path
@@ -161,7 +161,7 @@ pub fn compiler_lib_dirs: () :str {
        library directory — otherwise `kioto = { path = "...kioto@2.5.0" }`
        silently links the `kioto` that happens to sit in `~/.owl/libs`. !/
     set declared = "" :str mut
-    set names = use! deps::get_dep_names()
+    set names = use! deps::get::dep::names()
     set pos = 0 :i64 mut
     set total = len(names)
     while pos < total {
@@ -169,11 +169,11 @@ pub fn compiler_lib_dirs: () :str {
         set nl = strings::index(rest "\n")
         set size = total - pos mut
         if nl >= 0 { set size = nl }
-        set name = use! util::trim_substr(names pos size)
+        set name = use! util::trim::substr(names pos size)
         if name != "" {
-            set path = use! deps::get_dep_field(name "path") mut
+            set path = use! deps::get::dep::field(name "path") mut
             if path != "" {
-                set path = use! util::expand_home(path) mut
+                set path = use! util::expand::home(path) mut
                 /! Avenys treats every --lib-dir as a package directory and
                    appends the dependency name to it. Therefore a dependency
                    declared as `./mylib` contributes its parent (`.`), not
@@ -186,7 +186,7 @@ pub fn compiler_lib_dirs: () :str {
                    first would hand the compiler a `kioto` from that directory
                    and quietly ignore the path the manifest actually pins. The
                    ambient directory is appended last, once. !/
-                if parent != use! util::owl_home_libs() {
+                if parent != use! util::owl::home::libs() {
                     if declared == "" {
                         set declared = parent
                     } else {
@@ -197,25 +197,25 @@ pub fn compiler_lib_dirs: () :str {
         }
         if nl < 0 { set pos = total } else { set pos = pos + nl + 1 }
     }
-    if declared == "" { return use! util::owl_home_libs() }
-    return declared + ":" + use! util::owl_home_libs()
+    if declared == "" { return use! util::owl::home::libs() }
+    return declared + ":" + use! util::owl::home::libs()
 }
 
-pub fn count_deps: () :i64 {
+pub fn count::deps: () :i64 {
     set count = 0 :i64 mut
-    set names = use! deps::get_dep_names()
+    set names = use! deps::get::dep::names()
     if names != "" {
         set pos = 0 :i64 mut
         set nlen = len(names)
         while pos < nlen {
             set nl = strings::index(strings::substr(names pos nlen - pos) "\n")
-            if nl < 0 { if use! util::trim_substr(names pos nlen - pos) != "" { set count += 1 } set pos = nlen } else { if use! util::trim_substr(names pos nl) != "" { set count += 1 } set pos = pos + nl + 1 }
+            if nl < 0 { if use! util::trim::substr(names pos nlen - pos) != "" { set count += 1 } set pos = nlen } else { if use! util::trim::substr(names pos nl) != "" { set count += 1 } set pos = pos + nl + 1 }
         }
     }
     return count
 }
 
-pub fn get_dep_names_from: (toml_file :str) :str {
+pub fn get::dep::names::from: (toml_file :str) :str {
     set result = "" :str mut
     if fs::exists(toml_file) {
         set content = fs::read(toml_file)
@@ -239,7 +239,7 @@ pub fn get_dep_names_from: (toml_file :str) :str {
                 if trimmed != "" && !use! util::startswith(trimmed "[") {
                     set eq_pos = strings::index(trimmed "=")
                     if eq_pos >= 0 {
-                        set key = use! util::trim_substr(trimmed 0 eq_pos)
+                        set key = use! util::trim::substr(trimmed 0 eq_pos)
                         if key != "" {
                             if result != "" { set result = result + "\n" + key } else { set result = key }
                         }
@@ -252,7 +252,7 @@ pub fn get_dep_names_from: (toml_file :str) :str {
     return result
 }
 
-pub fn get_dep_field_from: (toml_file :str dep_name :str field :str) :str {
+pub fn get::dep::field::from: (toml_file :str dep_name :str field :str) :str {
     set raw = "" :str mut
     if fs::exists(toml_file) {
         set content = fs::read(toml_file)
@@ -285,7 +285,7 @@ pub fn get_dep_field_from: (toml_file :str dep_name :str field :str) :str {
             }
         }
     }
-    return use! deps::extract_field(raw field)
+    return use! deps::extract::field(raw field)
 }
 
 /! Scans the first level of ~/owl/libs and returns one TOML
@@ -293,11 +293,11 @@ pub fn get_dep_field_from: (toml_file :str dep_name :str field :str) :str {
    `mire` is excluded because it is injected directly into
    `[dependencies]` by `owl new`.
 !/
-pub fn gather_latest_libs: () :str {
-    set lib_dir = use! util::owl_home_libs()
-    set lib_display = use! util::owl_home_libs_display()
+pub fn gather::latest::libs: () :str {
+    set lib_dir = use! util::owl::home::libs()
+    set lib_display = use! util::owl::home::libs::display()
     if !fs::exists(lib_dir) { return "" }
-    set raw = use! util::list_text(lib_dir)
+    set raw = use! util::list::text(lib_dir)
     set entries = strings::split(raw "\n")
     set out = "" :str mut
     set i = 0 :i64 mut
@@ -308,7 +308,7 @@ pub fn gather_latest_libs: () :str {
             /! Look for versioned directory <name>@<ver> !/
             set ver_dir = lib_dir + "/" + name + "@"
             /! List versioned directories matching this package !/
-            set lib_raw = use! util::list_text(lib_dir)
+            set lib_raw = use! util::list::text(lib_dir)
             set lib_entries = strings::split(lib_raw "\n")
             set j = 0 :i64 mut
             set lib_n = len(lib_entries)
@@ -332,7 +332,7 @@ pub fn gather_latest_libs: () :str {
     return out
 }
 
-pub fn list_contains: (list :&str, item :&str) :bool {
+pub fn list::contains: (list :&str, item :&str) :bool {
     if list == "" { return false }
     set pos = 0 :i64 mut
     set nlen = len(list)
@@ -351,10 +351,10 @@ pub fn list_contains: (list :&str, item :&str) :bool {
 /! Returns newline-separated names of dependencies referenced by
    `load <name>` in the project's source and test directories.
 !/
-pub fn used_dep_names: () :str {
+pub fn used::dep::names: () :str {
     set found = "" :str mut
     set found_set = "" :str mut
-    set names = use! deps::get_dep_names()
+    set names = use! deps::get::dep::names()
     if names != "" {
         set pos = 0 :i64 mut
         set nlen = len(names)
@@ -368,7 +368,7 @@ pub fn used_dep_names: () :str {
             set pos = end + 1
             if dep != "" {
                 set d1 = dep
-                if use! util::grep_load(d1) {
+                if use! util::grep::load(d1) {
                     set d2 = dep
                     set in_found = false :bool mut
                     set flist = found_set :str mut
@@ -402,11 +402,11 @@ pub fn used_dep_names: () :str {
    lockfile filling up with false-positive entries from auto-deps.
    Returns true on success.
 !/
-pub fn prune_unused: () :bool {
-    if !use! util::has_project() { return false }
-    set used = use! used_dep_names()
-    set section = use! deps::deps_section()
-    set names = use! deps::get_dep_names()
+pub fn prune::unused: () :bool {
+    if !use! util::has::project() { return false }
+    set used = use! used::dep::names()
+    set section = use! deps::deps::section()
+    set names = use! deps::get::dep::names()
     if names == "" { return use! lockfile::generate() }
     set pos = 0 :i64 mut
     set nlen = len(names)
@@ -443,7 +443,7 @@ pub fn prune_unused: () :bool {
             }
             if is_mire || in_used {
                 set dnr = dep_name
-                set raw_val = use! deps::find_dep_raw(dnr)
+                set raw_val = use! deps::find::dep::raw(dnr)
                 if !first { set kept = kept + "\n" } else { set first = false }
                 set kept = kept + dep_name + " = " + raw_val
             }
@@ -468,11 +468,11 @@ pub fn prune_unused: () :bool {
 /! Delegate resolution to dep_resolver !/
 pub fn resolve: () :bool {
     set plan = use! dep_resolver::resolve()
-    return use! dep_resolver::execute_plan(plan)
+    return use! dep_resolver::execute::plan(plan)
 }
 
 /! Install/update dependencies based on owl.toml !/
-pub fn install_deps: () :bool {
+pub fn install::deps: () :bool {
     return use! deps::resolve()
 }
 
@@ -482,11 +482,11 @@ pub fn new: (args :&vec[str]) {
 
 pub fn clean: (args :&vec[str]) {
     /! Remove unused dependencies from owl.toml and regenerate lockfile !/
-    if !use! util::has_project() {
+    if !use! util::has::project() {
         use dasu("Error: no owl.toml found")
         return
     }
-    set ok = use! deps::prune_unused()
+    set ok = use! deps::prune::unused()
     if ok {
         use dasu("  [OK]   unused dependencies pruned and lockfile regenerated")
     } else {
@@ -495,9 +495,9 @@ pub fn clean: (args :&vec[str]) {
 }
 
 // Names and versions currently resolved from the lockfile, one per line.
-pub fn list_resolved: () :vec[str] {
+pub fn list::resolved: () :vec[str] {
     // Every local here is named lock_*: `out` and `raw` are already declared in
-    // gather_latest_libs above (out as :str, raw without mut), and reusing those
+    // gather::latest::libs above (out as :str, raw without mut), and reusing those
     // names at a different type or mutability makes the typechecker resolve this
     // function's locals to the other function's declarations:
     //   "Type mismatch in assignment to 'out': expected Str, got Vector"
@@ -537,9 +537,9 @@ pub fn list_resolved: () :vec[str] {
 pub fn tree: (args :&vec[str]) {
     // Locals are prefixed tree_ for the same reason as the lock_ ones below: a
     // plain `i`, `n` or `line` here collides with declarations in
-    // gather_latest_libs and gets resolved to those, so the typechecker reports
-    // "Variable 'n' is not mutable". See list_resolved below.
-    set tree_pkgs = use! deps::list_resolved()
+    // gather::latest::libs and gets resolved to those, so the typechecker reports
+    // "Variable 'n' is not mutable". See list::resolved below.
+    set tree_pkgs = use! deps::list::resolved()
     set tree_n = vec::len(tree_pkgs)
     if tree_n == 0 {
         use dasu("  (no dependencies)")

@@ -13,8 +13,8 @@ load kioto::proc
 load kioto::env
 load! /src/_externs
 
-// Use extern directly for i64_to_string
-fn i64_to_string: (v :i64) :str { return rt_i64_to_string(v) }
+// Use extern directly for i64::to::string
+fn i64::to::string: (v :i64) :str { return rt_i64_to_string(v) }
 
 @[test]
 pub fn a_comment_in_the_allowlist_is_not_a_value: () :bool {
@@ -42,15 +42,15 @@ pub fn a_comment_in_the_allowlist_is_not_a_value: () :bool {
     set command = strings::concat(strings::concat(strings::concat("cd " proj_dir) " && ") owl_bin)
     set sh = vec::push::str(sh strings::concat(command " build 2>&1"))
     set build_out = proc::run::output("sh" sh)
-    set build_exit = proc::run.last_exit()
+    set build_exit = proc::run.last::exit()
 
     set bin_dir = strings::concat(proj_dir "/bin/debug")
     set run = [] :vec[str] mut
     set run = vec::push::str(run strings::concat(bin_dir "/main"))
     set run_out = proc::run::output(strings::concat(bin_dir "/main") run)
-    set run_exit = proc::run.last_exit()
+    set run_exit = proc::run.last::exit()
 
-    use dasu("ALLOWLIST_BUILD_EXIT=" + i64_to_string(build_exit))
+    use dasu("ALLOWLIST_BUILD_EXIT=" + i64::to::string(build_exit))
     use dasu("ALLOWLIST_BUILD_OUT=" + build_out)
     use dasu("ALLOWLIST_RUN_OUT=" + run_out)
 

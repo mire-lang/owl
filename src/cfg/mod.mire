@@ -5,12 +5,12 @@ load mire::vec
 load! /src/_externs
 
 /! Global config file path !/
-pub fn global_cfg_path: () :str {
-    return use! util::owl_home_cfg() + "/global.toml"
+pub fn global::cfg::path: () :str {
+    return use! util::owl::home::cfg() + "/global.toml"
 }
 
 /! Default global config !/
-pub fn default_global_cfg: () :str {
+pub fn default::global::cfg: () :str {
     set cfg = "" :str mut
     set cfg = cfg + "[registry]\n"
     set cfg = cfg + "default = \"MOR\"\n"
@@ -39,52 +39,52 @@ pub fn default_global_cfg: () :str {
 }
 
 /! Ensure global config exists !/
-pub fn ensure_global_cfg: () {
-    set path = use! cfg::global_cfg_path()
+pub fn ensure::global::cfg: () {
+    set path = use! cfg::global::cfg::path()
     if !use! fs::exists(path) {
-        use! util::mkdir_p(use! util::owl_home_cfg())
-        use! rt_fs_write_path(path use! cfg::default_global_cfg())
+        use! util::mkdir::p(use! util::owl::home::cfg())
+        use! rt_fs_write_path(path use! cfg::default::global::cfg())
     }
 }
 
 /! Read a value from global config !/
-pub fn get_global: (key :str) :str {
-    use! cfg::ensure_global_cfg()
-    set path = use! cfg::global_cfg_path()
+pub fn get::global: (key :str) :str {
+    use! cfg::ensure::global::cfg()
+    set path = use! cfg::global::cfg::path()
     set section_key = strings::split(key ".")
     if len(section_key) != 2 { return "" }
-    set section = use! util::list_get(section_key 0)
-    set key_name = use! util::list_get(section_key 1)
-    return use! util::toml_get(path section key_name)
+    set section = use! util::list::get(section_key 0)
+    set key_name = use! util::list::get(section_key 1)
+    return use! util::toml::get(path section key_name)
 }
 
 /! Write a value to global config !/
-pub fn set_global: (key :str value :str) :bool {
-    use! cfg::ensure_global_cfg()
-    set path = use! cfg::global_cfg_path()
+pub fn set::global: (key :str value :str) :bool {
+    use! cfg::ensure::global::cfg()
+    set path = use! cfg::global::cfg::path()
     set section_key = strings::split(key ".")
     if len(section_key) != 2 { return false }
-    set section = use! util::list_get(section_key 0)
-    set key_name = use! util::list_get(section_key 1)
-    return use! util::toml_set(path section key_name value)
+    set section = use! util::list::get(section_key 0)
+    set key_name = use! util::list::get(section_key 1)
+    return use! util::toml::set(path section key_name value)
 }
 
 /! Read a value from project [cfg] section !/
-pub fn get_project: (key :str) :str {
-    if !use! util::has_project() { return "" }
-    return use! util::toml_get("owl.toml" "cfg" key)
+pub fn get::project: (key :str) :str {
+    if !use! util::has::project() { return "" }
+    return use! util::toml::get("owl.toml" "cfg" key)
 }
 
 /! Write a value to project [cfg] section !/
-pub fn set_project: (key :str value :str) :bool {
-    if !use! util::has_project() { return false }
-    return use! util::toml_set("owl.toml" "cfg" key value)
+pub fn set::project: (key :str value :str) :bool {
+    if !use! util::has::project() { return false }
+    return use! util::toml::set("owl.toml" "cfg" key value)
 }
 
 /! List all global config keys !/
-pub fn list_global: () {
-    use! cfg::ensure_global_cfg()
-    set path = use! cfg::global_cfg_path()
+pub fn list::global: () {
+    use! cfg::ensure::global::cfg()
+    set path = use! cfg::global::cfg::path()
     set content = use! fs::read(path)
     use dasu("Global config (" + path + "):")
     use dasu(content)
@@ -94,7 +94,7 @@ pub fn list_global: () {
 pub fn run: (args :&vec[str]) :i64 {
     set n = vec::len(args)
     if n == 0 {
-        use! cfg::list_global()
+        use! cfg::list::global()
         return 0
     }
 
@@ -124,10 +124,10 @@ pub fn run: (args :&vec[str]) :i64 {
         }
         set key = vec::get::str(args 1)
         if is_project {
-            set val = use! cfg::get_project(key)
+            set val = use! cfg::get::project(key)
             if val != "" { use dasu(key + " = " + val) } else { use dasu(key + " = (not set)") }
         } else {
-            set val = use! cfg::get_global(key)
+            set val = use! cfg::get::global(key)
             if val != "" { use dasu(key + " = " + val) } else { use dasu(key + " = (not set)") }
         }
         return 0
@@ -140,10 +140,10 @@ pub fn run: (args :&vec[str]) :i64 {
         set value = vec::get::str(args 2)
         set ok = false :bool mut
         if is_project {
-            set ok = use! cfg::set_project(key value)
+            set ok = use! cfg::set::project(key value)
             if ok { use dasu("Project config updated: " + key + " = " + value) }
         } else {
-            set ok = use! cfg::set_global(key value)
+            set ok = use! cfg::set::global(key value)
             if ok { use dasu("Global config updated: " + key + " = " + value) }
         }
         if !ok {
@@ -153,7 +153,7 @@ pub fn run: (args :&vec[str]) :i64 {
         return 0
     } elif cmd == "list" {
         if is_project {
-            if use! util::has_project() {
+            if use! util::has::project() {
                 set content = use! fs::read("owl.toml")
                 set cfg_start = strings::index(content "[cfg]")
                 if cfg_start >= 0 {
@@ -173,7 +173,7 @@ pub fn run: (args :&vec[str]) :i64 {
                 use dasu("No project (no owl.toml)")
             }
         } else {
-            use! cfg::list_global()
+            use! cfg::list::global()
         }
         return 0
     } else {
@@ -183,11 +183,11 @@ pub fn run: (args :&vec[str]) :i64 {
 }
 
 /! Legacy compatibility: reads lock/update@lock from project [cfg] !/
-pub fn legacy_lock_config: () :str {
-    if !use! util::has_project() { return "lock=1\nupdate@lock=Build" }
-    set lock = use! util::toml_get("owl.toml" "cfg" "lock") :str mut
+pub fn legacy::lock::config: () :str {
+    if !use! util::has::project() { return "lock=1\nupdate@lock=Build" }
+    set lock = use! util::toml::get("owl.toml" "cfg" "lock") :str mut
     if lock == "" { set lock = "1" :str mut }
-    set update = use! util::toml_get("owl.toml" "cfg" "update@lock") :str mut
+    set update = use! util::toml::get("owl.toml" "cfg" "update@lock") :str mut
     if update == "" { set update = "Build" :str mut }
     return "lock=" + lock + "\nupdate@lock=" + update
 }

@@ -40,7 +40,7 @@ pub fn positional: (args :&vec[str]) :vec[str] {
     while i < n {
         set a = vec::get::str(args i)
         if len(a) > 0 {
-            set first_code = use! strings::char_at(a 0) :i64 mut
+            set first_code = use! strings::char::at(a 0) :i64 mut
             if first_code != 45 {  // ASCII '-' is 45
                 set result = vec::push::str(result a)
             }
@@ -53,7 +53,7 @@ pub fn positional: (args :&vec[str]) :vec[str] {
 }
 
 // Map of subcommand -> allowed flags (short and long)
-pub fn allowed_flags: (subcmd :&str) :vec[str] {
+pub fn allowed::flags: (subcmd :&str) :vec[str] {
     set result = [] :vec[str] mut
     if subcmd == "build" {
         set result = vec::push::str(result "--release")
@@ -204,7 +204,7 @@ pub fn allowed_flags: (subcmd :&str) :vec[str] {
 }
 // Validate args for a subcommand, print tree-style error on unknown flags
 pub fn validate: (subcmd :&str, args :&vec[str]) :bool {
-    set allowed = use! args::allowed_flags(subcmd)
+    set allowed = use! args::allowed::flags(subcmd)
     set n = vec::len(args)
     // argv[0] is the binary and argv[1] is the subcommand itself, so only the
     // arguments after it are flags of that subcommand. Starting the scan at 0 made

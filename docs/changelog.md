@@ -12,6 +12,16 @@
   `--yes` removes what was reported.
 
 ### Changed
+- **The public names are hierarchical.** Every public function and struct of
+  the package is now spelled with `::` between the parts of its name, and no
+  public name carries an underscore: `deps::used::names` was
+  `used_dep_names`, `lockfile::file::size` was `file_size`, and the command
+  entry points say which command they belong to. The rule is mechanical — each
+  `_` of a name became `::` — so a name says which namespace it belongs to and
+  a reader can find the rest of the family by the prefix. The declarations
+  keep the `::`; the compiler normalizes a call to the dotted form it emits.
+  The private module that carries the C ABI keeps its own spelling, because
+  those names are the ones the linker knows.
 - **The platform calls come from `mire::pal`.** The package declared the
   symbols of the C platform layer, which the compiler no longer carries, so
   it did not link. The calls reach the categories of the standard library by

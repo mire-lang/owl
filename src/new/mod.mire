@@ -4,7 +4,7 @@ load mire::vec
 load! /src/util
 
 // Minimal valid project manifest. Matches codebase convention: src/ + .mire.
-pub fn minimal_owl_toml: (name :str) :str {
+pub fn minimal::owl::toml: (name :str) :str {
     set toml = "[project]\n" :str mut
     set toml = toml + "name = \"" + name + "\"\n"
     set toml = toml + "version = \"0.1.0\"\n"
@@ -28,7 +28,7 @@ pub fn minimal_owl_toml: (name :str) :str {
 }
 
 // Minimal main.mire source file. Matches codebase convention: pub fn main: ()
-pub fn minimal_main: (name :str) :str {
+pub fn minimal::main: (name :str) :str {
     return "pub fn main: () {\n  use dasu(\"Hello from " + name + "\")\n}\n"
 }
 
@@ -50,11 +50,11 @@ pub fn run: (args :&vec[str]) :i64 {
 
     set src_dir = proj + "/src"
     set bin_dir = proj + "/bin"
-    use! util::mkdir_p(src_dir)
-    use! util::mkdir_p(bin_dir)
+    use! util::mkdir::p(src_dir)
+    use! util::mkdir::p(bin_dir)
 
     set owl_toml = proj + "/owl.toml"
-    set toml_content = use! new::minimal_owl_toml(proj)
+    set toml_content = use! new::minimal::owl::toml(proj)
     use! fs::write(owl_toml toml_content)
     if !fs::exists(owl_toml) {
         use dasu("Error: failed to write owl.toml")
@@ -62,7 +62,7 @@ pub fn run: (args :&vec[str]) :i64 {
     }
 
     set main_mire = proj + "/src/main.mire"
-    set main_content = use! new::minimal_main(proj)
+    set main_content = use! new::minimal::main(proj)
     use! fs::write(main_mire main_content)
     if !fs::exists(main_mire) {
         use dasu("Error: failed to write src/main.mire")

@@ -3,8 +3,8 @@ module ui
 load! /src/util
 
 pub fn banner: () {
-    use dasu("Owl v" + use! util::owl_version())
-    use dasu("Compiler: " + use! util::compiler_version())
+    use dasu("Owl v" + use! util::owl::version())
+    use dasu("Compiler: " + use! util::compiler::version())
     use dasu("Language: Mire")
 }
 

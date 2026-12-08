@@ -10,30 +10,30 @@ load! /src/cache
 
 /! Regenerate owl.toml with defaults for specified fields !/
 pub fn regenerate: (fields :str) {
-    if !use! util::has_project() {
+    if !use! util::has::project() {
         use dasu("No owl.toml found in the current directory")
     } else {
-        set n = use! util::toml_get("owl.toml" "project" "name") :str mut
+        set n = use! util::toml::get("owl.toml" "project" "name") :str mut
         if n == "" && use! util::contains(fields "name") { set n = "myproject" }
-        set v = use! util::toml_get("owl.toml" "project" "version") :str mut
+        set v = use! util::toml::get("owl.toml" "project" "version") :str mut
         if v == "" && use! util::contains(fields "version") { set v = "0.1.0" }
-        set d = use! util::toml_get("owl.toml" "project" "description") :str mut
+        set d = use! util::toml::get("owl.toml" "project" "description") :str mut
         if d == "" && use! util::contains(fields "description") { set d = "" }
-        set e = use! util::toml_get("owl.toml" "project" "entry") :str mut
+        set e = use! util::toml::get("owl.toml" "project" "entry") :str mut
         if e == "" && use! util::contains(fields "entry") { set e = "src/main.mire" }
-        set comp = use! util::toml_get("owl.toml" "build" "compiler") :str mut
+        set comp = use! util::toml::get("owl.toml" "build" "compiler") :str mut
         if comp == "" && use! util::contains(fields "compiler") { set comp = "mire" }
-        set p = use! util::toml_get("owl.toml" "build" "profile") :str mut
+        set p = use! util::toml::get("owl.toml" "build" "profile") :str mut
         if p == "" && use! util::contains(fields "profile") { set p = "debug" }
-        set o = use! util::toml_get("owl.toml" "build" "opt-level") :str mut
+        set o = use! util::toml::get("owl.toml" "build" "opt-level") :str mut
         if o == "" && use! util::contains(fields "opt-level") { set o = "0" }
-        set src = use! util::toml_get("owl.toml" "paths" "sources") :str mut
+        set src = use! util::toml::get("owl.toml" "paths" "sources") :str mut
         if src == "" && use! util::contains(fields "sources") { set src = "src" }
-        set t = use! util::toml_get("owl.toml" "paths" "tests") :str mut
+        set t = use! util::toml::get("owl.toml" "paths" "tests") :str mut
         if t == "" && use! util::contains(fields "tests") { set t = "tests" }
-        set out = use! util::toml_get("owl.toml" "paths" "output") :str mut
+        set out = use! util::toml::get("owl.toml" "paths" "output") :str mut
         if out == "" && use! util::contains(fields "output") { set out = "bin" }
-        set cache = use! util::toml_get("owl.toml" "paths" "cache") :str mut
+        set cache = use! util::toml::get("owl.toml" "paths" "cache") :str mut
         if cache == "" && use! util::contains(fields "cache") { set cache = "bin/.cache" }
 
         use fs::write("owl.toml" "[project]\nname = \"" + n + "\"\nversion = \"" + v + "\"\ndescription = \"" + d + "\"\nentry = \"" + e + "\"\n\n[build]\ncompiler = \"" + comp + "\"\nprofile = \"" + p + "\"\nopt-level = " + o + "\n\n[paths]\nsources = \"" + src + "\"\ntests = \"" + t + "\"\noutput = \"" + out + "\"\ncache = \"" + cache + "\"\n\n[dependencies]\n")
@@ -145,7 +145,7 @@ pub fn checkup: (args :&vec[str]) {
 
     /! If --fix is used with fields, skip diagnostics and run only the fix !/
     if do_fix && fix_fields != "" {
-        if use! util::has_project() {
+        if use! util::has::project() {
             use dasu("")
             if use! util::contains(fix_fields "lock") {
                 // Restores owl.lock from the copy cached under bin/.owl, keyed
@@ -154,18 +154,18 @@ pub fn checkup: (args :&vec[str]) {
                 // corrupted owl.lock was reported as repaired and stayed
                 // corrupted.
                 //
-                // Inlined rather than calling lockfile::fix_lock: a cross-module
+                // Inlined rather than calling lockfile::fix::lock: a cross-module
                 // call to that one function fails to link ("use of undefined
-                // value '@lockfile.fix_lock'") even though other calls into
+                // value '@lockfile.fix::lock'") even though other calls into
                 // lockfile from here resolve.
-                set fx_sha = use! util::sha256sum_hex("owl.toml")
-                set fx_out = use! util::config_required("paths" "output")
-                set fx_cached = use! cache::resolution_path(fx_out fx_sha)
+                set fx_sha = use! util::sha256sum::hex("owl.toml")
+                set fx_out = use! util::config::required("paths" "output")
+                set fx_cached = use! cache::resolution::path(fx_out fx_sha)
                 if fx_sha == "" || !fs::exists(fx_cached) {
                     use dasu("  [FAIL] no cached lockfile under bin/.owl; run 'owl install'")
                 } else {
                     set fx_content = fs::read(fx_cached)
-                    set fx_manifest = use! util::toml_get_from_string(fx_content "lock" "manifest-sha256")
+                    set fx_manifest = use! util::toml::get::from::string(fx_content "lock" "manifest-sha256")
                     if fx_manifest != "" && fx_manifest == fx_sha {
                         use fs::write("owl.lock" fx_content)
                         use dasu("  [OK]   lockfile restored from bin/.owl cache")
@@ -178,10 +178,10 @@ pub fn checkup: (args :&vec[str]) {
                     use! check::loads()
                 } else {
                     if use! util::contains(fix_fields "deps") {
-                        use! check::checkup_fix_deps()
+                        use! check::checkup::fix::deps()
                     } else {
                         if use! util::contains(fix_fields "cache") {
-                            use! check::checkup_fix_cache()
+                            use! check::checkup::fix::cache()
                         } else {
                             use! check::regenerate(fix_fields)
                         }
@@ -195,20 +195,20 @@ pub fn checkup: (args :&vec[str]) {
     } else {
         /! Run full diagnostic checks !/
         use dasu("")
-        if !use! check::checkup_compiler() { set all_ok = false }
+        if !use! check::checkup::compiler() { set all_ok = false }
 
-        if use! util::has_project() {
+        if use! util::has::project() {
             use dasu("")
-            if !use! check::checkup_toml() { set all_ok = false }
+            if !use! check::checkup::toml() { set all_ok = false }
 
             if check_deps {
                 use dasu("")
-                if !use! check::checkup_deps() { set all_ok = false }
+                if !use! check::checkup::deps() { set all_ok = false }
             }
 
             if check_loads {
                 use dasu("")
-                if !use! check::checkup_loads() { set all_ok = false }
+                if !use! check::checkup::loads() { set all_ok = false }
             }
 
             /! if check_deps { use dasu("") if !use! lockfile::ensure() { set all_ok = false } } !/
@@ -216,7 +216,7 @@ pub fn checkup: (args :&vec[str]) {
 
             if check_cache {
                 use dasu("")
-                if !use! check::checkup_cache() { set all_ok = false }
+                if !use! check::checkup::cache() { set all_ok = false }
             }
         } else {
             use dasu("")
@@ -237,9 +237,9 @@ pub fn checkup: (args :&vec[str]) {
 }
 
 /! Check compiler installation !/
-pub fn checkup_compiler: () :bool {
+pub fn checkup::compiler: () :bool {
     set ok = true :bool mut
-    set cmd = use! util::compiler_cmd()
+    set cmd = use! util::compiler::cmd()
     set compiler_out = proc::run::output(cmd, ["--version"])
     if compiler_out == "" {
         use dasu("  [FAIL] compiler: mire not found")
@@ -247,17 +247,17 @@ pub fn checkup_compiler: () :bool {
         set ok = false
     } else {
         set lines = use! util::split(compiler_out "\n")
-        set first = use! util::list_get(lines 0)
+        set first = use! util::list::get(lines 0)
         use dasu("  [OK]   compiler: " + first)
     }
     return ok
 }
 
 /! Validate owl.toml fields !/
-pub fn checkup_toml: () :bool {
+pub fn checkup::toml: () :bool {
     set ok = true :bool mut
 
-    set name = use! util::toml_get("owl.toml" "project" "name")
+    set name = use! util::toml::get("owl.toml" "project" "name")
     if name == "" {
         use dasu("  [FAIL] [project].name: missing")
         set ok = false
@@ -265,7 +265,7 @@ pub fn checkup_toml: () :bool {
         use dasu("  [OK]   [project].name: " + name)
     }
 
-    set ver = use! util::toml_get("owl.toml" "project" "version")
+    set ver = use! util::toml::get("owl.toml" "project" "version")
     if ver == "" {
         use dasu("  [FAIL] [project].version: missing")
         set ok = false
@@ -273,16 +273,16 @@ pub fn checkup_toml: () :bool {
         use dasu("  [OK]   [project].version: " + ver)
     }
 
-    set desc = use! util::toml_get("owl.toml" "project" "description")
+    set desc = use! util::toml::get("owl.toml" "project" "description")
     if desc == "" {
         use dasu("  [WARN] [project].description: missing")
     } else {
         use dasu("  [OK]   [project].description: " + desc)
     }
 
-    set configured_entry = use! util::toml_get("owl.toml" "project" "input") :str mut
-    if configured_entry == "" { set configured_entry = use! util::toml_get("owl.toml" "project" "entry") }
-    set entry = use! util::project_entry()
+    set configured_entry = use! util::toml::get("owl.toml" "project" "input") :str mut
+    if configured_entry == "" { set configured_entry = use! util::toml::get("owl.toml" "project" "entry") }
+    set entry = use! util::project::entry()
     if entry == "" {
         use dasu("  [FAIL] project entry: no conventional main file found")
         set ok = false
@@ -299,7 +299,7 @@ pub fn checkup_toml: () :bool {
         }
     }
 
-    set profile = use! util::toml_get("owl.toml" "build" "profile")
+    set profile = use! util::toml::get("owl.toml" "build" "profile")
     if profile == "" {
         use dasu("  [FAIL] [build].profile: missing")
         set ok = false
@@ -307,7 +307,7 @@ pub fn checkup_toml: () :bool {
         use dasu("  [OK]   [build].profile: " + profile)
     }
 
-    set opt = use! util::toml_get("owl.toml" "build" "opt-level")
+    set opt = use! util::toml::get("owl.toml" "build" "opt-level")
     if opt == "" {
         use dasu("  [FAIL] [build].opt-level: missing")
         set ok = false
@@ -315,14 +315,14 @@ pub fn checkup_toml: () :bool {
         use dasu("  [OK]   [build].opt-level: " + opt)
     }
 
-    set compiler = use! util::toml_get("owl.toml" "build" "compiler")
+    set compiler = use! util::toml::get("owl.toml" "build" "compiler")
     if compiler == "" {
         use dasu("  [WARN] [build].compiler: missing (defaults to 'mire')")
     } else {
         use dasu("  [OK]   [build].compiler: " + compiler)
     }
 
-    set out_dir = use! util::toml_get("owl.toml" "paths" "output")
+    set out_dir = use! util::toml::get("owl.toml" "paths" "output")
     if out_dir == "" {
         use dasu("  [FAIL] [paths].output: missing")
         set ok = false
@@ -330,7 +330,7 @@ pub fn checkup_toml: () :bool {
         use dasu("  [OK]   [paths].output: " + out_dir)
     }
 
-    set cache_dir = use! util::toml_get("owl.toml" "paths" "cache")
+    set cache_dir = use! util::toml::get("owl.toml" "paths" "cache")
     if cache_dir == "" {
         use dasu("  [FAIL] [paths].cache: missing")
         set ok = false
@@ -338,7 +338,7 @@ pub fn checkup_toml: () :bool {
         use dasu("  [OK]   [paths].cache: " + cache_dir)
     }
 
-    set sources = use! util::toml_get("owl.toml" "paths" "sources")
+    set sources = use! util::toml::get("owl.toml" "paths" "sources")
     if sources == "" {
         use dasu("  [FAIL] [paths].sources: missing")
         set ok = false
@@ -350,7 +350,7 @@ pub fn checkup_toml: () :bool {
         }
     }
 
-    set tests = use! util::toml_get("owl.toml" "paths" "tests")
+    set tests = use! util::toml::get("owl.toml" "paths" "tests")
     if tests == "" {
         use dasu("  [FAIL] [paths].tests: missing")
         set ok = false
@@ -366,18 +366,18 @@ pub fn checkup_toml: () :bool {
 }
 
 /! Validate dependencies can be loaded !/
-pub fn checkup_deps: () :bool {
+pub fn checkup::deps: () :bool {
     set ok = true :bool mut
-    set dep_count = use! deps::count_deps()
+    set dep_count = use! deps::count::deps()
 
     if dep_count == 0 {
         use dasu("  [WARN] deps: no dependencies configured")
         return true
     }
 
-    use dasu("  deps: checking " + use! util::i64_to_string(dep_count) + " packages ...")
+    use dasu("  deps: checking " + use! util::i64::to::string(dep_count) + " packages ...")
 
-    set names = use! deps::get_dep_names()
+    set names = use! deps::get::dep::names()
     set names_len = len(names)
     set pos = 0 :i64 mut
     set checked = 0 :i64 mut
@@ -394,7 +394,7 @@ pub fn checkup_deps: () :bool {
 
         if pkg != "" {
             set checked += 1
-            if use! check::checkup_one_dep(pkg) {
+            if use! check::checkup::one::dep(pkg) {
                 set loadable += 1
             } else {
                 set ok = false
@@ -403,9 +403,9 @@ pub fn checkup_deps: () :bool {
     }
 
     if loadable == checked {
-        use dasu("  [OK]   deps: " + use! util::i64_to_string(loadable) + "/" + use! util::i64_to_string(checked) + " packages loadable")
+        use dasu("  [OK]   deps: " + use! util::i64::to::string(loadable) + "/" + use! util::i64::to::string(checked) + " packages loadable")
     } else {
-        use dasu("  [FAIL] deps: " + use! util::i64_to_string(loadable) + "/" + use! util::i64_to_string(checked) + " packages loadable")
+        use dasu("  [FAIL] deps: " + use! util::i64::to::string(loadable) + "/" + use! util::i64::to::string(checked) + " packages loadable")
         set ok = false
     }
 
@@ -416,8 +416,8 @@ pub fn checkup_deps: () :bool {
    loop small, this gives each package's temporary strings one lexical owner;
    reusing all of those locals across loop iterations caused duplicate drops
    in optimized ARM builds once a project had several dependencies. !/
-pub fn checkup_one_dep: (pkg :str) :bool {
-    set dep_path = use! deps::get_dep_field(pkg "path")
+pub fn checkup::one::dep: (pkg :str) :bool {
+    set dep_path = use! deps::get::dep::field(pkg "path")
     if dep_path == "" {
         use dasu("  [FAIL] deps/" + pkg + ": no path configured")
         return false
@@ -430,16 +430,16 @@ pub fn checkup_one_dep: (pkg :str) :bool {
     set dp_msg = strings::copy(dep_path) :str
     set dp_find = strings::copy(dep_path) :str mut
     if use! util::startswith(dp_check "~") {
-        set dp_check = use! util::expand_home(dp_check)
+        set dp_check = use! util::expand::home(dp_check)
         set dp_find = dp_check :str
     }
-    if !use! util::trusted_path_exists(dp_check) {
+    if !use! util::trusted::path::exists(dp_check) {
         use dasu("  [FAIL] deps/" + pkg + ": path not found (" + dp_msg + ")")
         return false
     }
 
     set toml_check = dp_check + "/owl.toml"
-    if !use! util::trusted_path_exists(toml_check) {
+    if !use! util::trusted::path::exists(toml_check) {
         if use! util::startswith(dp_msg "./") {
             set find_args = [] :vec[str] mut
             set find_args = vec::push::str(find_args "-L")
@@ -458,7 +458,7 @@ pub fn checkup_one_dep: (pkg :str) :bool {
         return false
     }
 
-    set pkg_name = use! util::toml_get_trusted(toml_check "project" "name")
+    set pkg_name = use! util::toml::get::trusted(toml_check "project" "name")
     if pkg_name == "" {
         use dasu("  [FAIL] deps/" + pkg + ": owl.toml has no [project].name")
         return false
@@ -476,23 +476,23 @@ pub fn checkup_one_dep: (pkg :str) :bool {
         return false
     }
 
-    set dep_ver = use! util::toml_get_trusted(toml_check "project" "version")
+    set dep_ver = use! util::toml::get::trusted(toml_check "project" "version")
     use dasu("  [OK]   deps/" + pkg + " v" + dep_ver + " -> " + dp_msg)
     return true
 }
 
 /! Validate load statements resolve !/
-pub fn checkup_loads: () :bool {
+pub fn checkup::loads: () :bool {
     set ok = true :bool mut
-    set scanned = use! util::scan_load_packages()
+    set scanned = use! util::scan::load::packages()
 
     if scanned == "" {
         use dasu("  [OK]   loads: no load statements found in source files")
         return true
     }
 
-    set lib_dir = use! util::owl_home_libs()
-    set project_name = use! util::toml_get("owl.toml" "project" "name")
+    set lib_dir = use! util::owl::home::libs()
+    set project_name = use! util::toml::get("owl.toml" "project" "name")
     set scanned_len = len(scanned)
     set pos = 0 :i64 mut
     set total = 0 :i64 mut
@@ -519,9 +519,9 @@ pub fn checkup_loads: () :bool {
             set dotdot = strings::index(pkg "::")
             if dotdot >= 0 { set pkg_base = strings::substr(pkg 0 dotdot) }
 
-            /! First check if base package is in deps (validated by checkup_deps) !/
+            /! First check if base package is in deps (validated by checkup::deps) !/
             set pkg_copy = pkg_base :str mut
-            if use! deps::dep_exists(pkg_copy) {
+            if use! deps::dep::exists(pkg_copy) {
                 use dasu("  [OK]   loads/" + pkg + " -> (from deps)")
                 set found = true
             } else {
@@ -530,16 +530,16 @@ pub fn checkup_loads: () :bool {
                     set found = true
                 } else {
                     set pkg_dir = lib_dir + "/" + pkg_base :str mut
-                    if use! util::trusted_path_exists(pkg_dir) {
+                    if use! util::trusted::path::exists(pkg_dir) {
                         set toml_path = pkg_dir + "/owl.toml" :str mut
-                        if use! util::trusted_path_exists(toml_path) {
+                        if use! util::trusted::path::exists(toml_path) {
                             use dasu("  [OK]   loads/" + pkg + " -> " + pkg_dir + " (from libs)")
                             set found = true
                         } else {
                             use dasu("  [WARN] loads/" + pkg + ": directory exists but no owl.toml")
                         }
                     } else {
-                        use dasu("  [FAIL] loads/" + pkg + ": not found in deps or " + use! util::owl_home_libs_display())
+                        use dasu("  [FAIL] loads/" + pkg + ": not found in deps or " + use! util::owl::home::libs::display())
                     }
                 }
             }
@@ -549,9 +549,9 @@ pub fn checkup_loads: () :bool {
     }
 
     if resolved == total {
-        use dasu("  [OK]   loads: " + use! util::i64_to_string(resolved) + "/" + use! util::i64_to_string(total) + " statements resolve")
+        use dasu("  [OK]   loads: " + use! util::i64::to::string(resolved) + "/" + use! util::i64::to::string(total) + " statements resolve")
     } else {
-        use dasu("  [FAIL] loads: " + use! util::i64_to_string(resolved) + "/" + use! util::i64_to_string(total) + " statements resolve")
+        use dasu("  [FAIL] loads: " + use! util::i64::to::string(resolved) + "/" + use! util::i64::to::string(total) + " statements resolve")
         set ok = false
     }
 
@@ -559,9 +559,9 @@ pub fn checkup_loads: () :bool {
 }
 
 /! Validate build cache !/
-pub fn checkup_cache: () :bool {
+pub fn checkup::cache: () :bool {
     set ok = true :bool mut
-    set cache_dir = use! util::toml_get("owl.toml" "paths" "cache") :str mut
+    set cache_dir = use! util::toml::get("owl.toml" "paths" "cache") :str mut
     if cache_dir == "" { set cache_dir = "bin/.cache" }
 
     if !fs::exists(cache_dir) {
@@ -590,11 +590,11 @@ pub fn checkup_cache: () :bool {
     set empty_count = len(use! util::split(file_listing2 "\n"))
 
     if empty_count != 0 {
-        use dasu("  [FAIL] cache: " + use! util::i64_to_string(empty_count) + " empty/corrupt files found")
+        use dasu("  [FAIL] cache: " + use! util::i64::to::string(empty_count) + " empty/corrupt files found")
         set ok = false
     }
 
-    set sources_dir = use! util::toml_get("owl.toml" "paths" "sources") :str mut
+    set sources_dir = use! util::toml::get("owl.toml" "paths" "sources") :str mut
     if sources_dir == "" { set sources_dir = "src" }
 
     if fs::exists(sources_dir) {
@@ -608,36 +608,36 @@ pub fn checkup_cache: () :bool {
     set stale_count = len(use! util::split(file_listing3 "\n"))
 
         if stale_count != 0 {
-            use dasu("  [WARN] cache: stale (" + use! util::i64_to_string(stale_count) + " source files modified after cache)")
+            use dasu("  [WARN] cache: stale (" + use! util::i64::to::string(stale_count) + " source files modified after cache)")
             set ok = false
         } else {
-            set size_display = use! util::i64_to_string(use! util::tree_size(cache_dir))
-            use dasu("  [OK]   cache: " + use! util::i64_to_string(file_count) + " files (" + size_display + "), up to date")
+            set size_display = use! util::i64::to::string(use! util::tree::size(cache_dir))
+            use dasu("  [OK]   cache: " + use! util::i64::to::string(file_count) + " files (" + size_display + "), up to date")
         }
     } else {
-        use dasu("  [OK]   cache: " + use! util::i64_to_string(file_count) + " files")
+        use dasu("  [OK]   cache: " + use! util::i64::to::string(file_count) + " files")
     }
 
     return ok
 }
 
 /! Fix missing dependencies by resolving from libs !/
-pub fn checkup_fix_deps: () {
-    if !use! util::has_project() {
+pub fn checkup::fix::deps: () {
+    if !use! util::has::project() {
         use dasu("  [FAIL] no owl.toml found")
         return
     }
 
-    set lib_dir = use! util::owl_home_libs()
-    set lib_display = use! util::owl_home_libs_display()
-    set dep_count = use! deps::count_deps()
+    set lib_dir = use! util::owl::home::libs()
+    set lib_display = use! util::owl::home::libs::display()
+    set dep_count = use! deps::count::deps()
 
     if dep_count == 0 {
         use dasu("  [OK]   no dependencies to fix")
         return
     }
 
-    set names = use! deps::get_dep_names()
+    set names = use! deps::get::dep::names()
     set names_len = len(names)
     set pos = 0 :i64 mut
     set fixed = 0 :i64 mut
@@ -653,8 +653,8 @@ pub fn checkup_fix_deps: () {
 
         if pkg != "" {
             set pkg2 = pkg
-            set dep_path = use! deps::get_dep_field(pkg2 "path")
-            set dep_exists = use! util::expand_home(dep_path)
+            set dep_path = use! deps::get::dep::field(pkg2 "path")
+            set dep_exists = use! util::expand::home(dep_path)
             if dep_path == "" || !fs::exists(dep_exists) {
                 set lib_path = lib_dir + "/" + pkg
                 if fs::exists(lib_path) {
@@ -709,13 +709,13 @@ pub fn checkup_fix_deps: () {
 }
 
 /! Clean build cache !/
-pub fn checkup_fix_cache: () {
-    set cache_dir = use! util::toml_get("owl.toml" "paths" "cache") :str mut
+pub fn checkup::fix::cache: () {
+    set cache_dir = use! util::toml::get("owl.toml" "paths" "cache") :str mut
     if cache_dir == "" { set cache_dir = "bin/.cache" }
 
     if fs::exists(cache_dir) {
         use dasu("  [FIX]  cleaning cache: " + cache_dir)
-        use! util::rm_RF(cache_dir)
+        use! util::rm::RF(cache_dir)
         use dasu("  [OK]   cache cleaned")
     } else {
         use dasu("  [OK]   no cache to clean")
@@ -724,13 +724,13 @@ pub fn checkup_fix_cache: () {
 
 /! Dependency validation command (owl check) !/
 pub fn run: (args :&vec[str]) {
-    if !use! util::has_project() {
+    if !use! util::has::project() {
         use dasu("  [FAIL]  no owl.toml found")
     } else {
         use dasu("  checking dependencies ...")
         use dasu("")
 
-        set names = use! deps::get_dep_names()
+        set names = use! deps::get::dep::names()
         set found_any = names != "" :bool mut
         set nlen = len(names)
         set pos = 0 :i64 mut
@@ -738,22 +738,22 @@ pub fn run: (args :&vec[str]) {
             set nl = strings::index(strings::substr(names pos nlen - pos) "\n")
             set key = "" :str mut
             if nl < 0 {
-                            set key = use! util::trim_substr(names pos nlen - pos)
+                            set key = use! util::trim::substr(names pos nlen - pos)
                 set pos = nlen
             } else {
-                            set key = use! util::trim_substr(names pos nl)
+                            set key = use! util::trim::substr(names pos nl)
                 set pos = pos + nl + 1
             }
             if key != "" {
                 set key_path = key
                 set key_ver = key
                 set key_display = key
-                set path_val = use! deps::get_dep_field(key_path "path")
-                set ver_val = use! deps::get_dep_field(key_ver "version")
+                set path_val = use! deps::get::dep::field(key_path "path")
+                set ver_val = use! deps::get::dep::field(key_ver "version")
                 if path_val == "" {
                     use dasu("  [FAIL]  " + key_display + ": no path specified")
                 } else {
-                    set path_check = use! util::expand_home(path_val)
+                    set path_check = use! util::expand::home(path_val)
                     if fs::exists(path_check) {
                         set msg = "  [OK]    " + key_display :str mut
                         if ver_val != "" {
@@ -783,24 +783,24 @@ pub fn run: (args :&vec[str]) {
                 set nl2 = strings::index(strings::substr(names pos2 nlen2 - pos2) "\n")
                 set key2 = "" :str mut
                 if nl2 < 0 {
-                    set key2 = use! util::trim_substr(names pos2 nlen2 - pos2)
+                    set key2 = use! util::trim::substr(names pos2 nlen2 - pos2)
                     set pos2 = nlen2
                 } else {
-                    set key2 = use! util::trim_substr(names pos2 nl2)
+                    set key2 = use! util::trim::substr(names pos2 nl2)
                     set pos2 = pos2 + nl2 + 1
                 }
                 if key2 != "" {
                     set k_disp = key2 :str
-                    set pv = use! deps::get_dep_field(key2 "path")
+                    set pv = use! deps::get::dep::field(key2 "path")
                     if pv != "" && fs::exists(pv) {
                         set mt = pv + "/meta.toml"
                         if fs::exists(mt) {
                             set mt_c = mt :str
                             set mt_a = mt :str
                             set mt_l = mt :str
-                            set mc = use! util::toml_get(mt_c "package" "compiler")
-                            set ma = use! util::toml_get(mt_a "package" "abi")
-                            set ml = use! util::toml_get(mt_l "package" "language")
+                            set mc = use! util::toml::get(mt_c "package" "compiler")
+                            set ma = use! util::toml::get(mt_a "package" "abi")
+                            set ml = use! util::toml::get(mt_l "package" "language")
                             set abi_msg = "    " + k_disp + ": " :str mut
                             if mc != "" { set abi_msg = abi_msg + "compiler=" + mc }
                             if ma != "" {
@@ -825,14 +825,14 @@ pub fn run: (args :&vec[str]) {
    Then regenerates the lockfile.
 !/
 pub fn loads: () {
-    if !use! util::has_project() {
+    if !use! util::has::project() {
         use dasu("  [FAIL] no owl.toml found")
         return
     }
 
-    set lib_dir = use! util::owl_home_libs()
-    set lib_display = use! util::owl_home_libs_display()
-    set scanned = use! util::scan_load_packages()
+    set lib_dir = use! util::owl::home::libs()
+    set lib_display = use! util::owl::home::libs::display()
+    set scanned = use! util::scan::load::packages()
     if scanned == "" {
         use dasu("  [OK]   no load statements found in source files")
         return
@@ -859,10 +859,10 @@ pub fn loads: () {
         set pos = end + 1
         if pkg != "" {
             set pkg2 = pkg
-            if !use! deps::dep_exists(pkg2) {
+            if !use! deps::dep::exists(pkg2) {
                 set toml_path = lib_dir + "/" + pkg + "/owl.toml"
                 if fs::exists(toml_path) {
-                    set ver = use! util::toml_get(toml_path "project" "version") :str mut
+                    set ver = use! util::toml::get(toml_path "project" "version") :str mut
                     if ver == "" { set ver = "0.1.0" }
                     set dep_line = pkg + " = { path = \"" + lib_display + "/" + pkg + "\", version = \"" + ver + "\" }"
 
@@ -892,7 +892,7 @@ pub fn loads: () {
 }
 
 /! Whether a passthrough flag takes its value as the following argument. !/
-pub fn takes_value: (flag :&str) :bool {
+pub fn takes::value: (flag :&str) :bool {
     return flag == "-j"
         || flag == "--jobs"
         || flag == "-O"
@@ -914,26 +914,26 @@ pub fn takes_value: (flag :&str) :bool {
 }
 
 /! Run the compiler's test command with proper configuration !/
-pub fn run_tests: (args :&vec[str]) {
-    if !use! util::has_project() {
+pub fn run::tests: (args :&vec[str]) {
+    if !use! util::has::project() {
         use dasu("  [FAIL]  no owl.toml found")
         return
     }
 
     /! Ensure dependencies are resolved first !/
-    if !use! build::ensure_project_dependencies() {
+    if !use! build::ensure::project::dependencies() {
         return
     }
 
     /! Generate test configuration (same as build does for tests). The
         normalized file always lives under [paths].cache; deriving the path
         here keeps it independent of the value returned by the writer. !/
-    use! build::test_config(args)
-    set cfg_file = use! util::config_required("paths" "cache") + "/mire-test-config.toml"
+    use! build::test::config(args)
+    set cfg_file = use! util::config::required("paths" "cache") + "/mire-test-config.toml"
 
     /! Run the compiler's test command with proper flags !/
-    set compiler = use! util::compiler_cmd()
-    set lib_dir = use! deps::compiler_lib_dirs()
+    set compiler = use! util::compiler::cmd()
+    set lib_dir = use! deps::compiler::lib::dirs()
 
     set argv = [] :vec[str] mut
     set argv = vec::push::str(argv "test")
@@ -954,7 +954,7 @@ pub fn run_tests: (args :&vec[str]) {
                 set i += 1
             } else {
                 set argv = vec::push::str(argv strings::copy(a))
-                if use! check::takes_value(a) {
+                if use! check::takes::value(a) {
                     if i + 1 < vec::len(args) {
                         set i += 1
                         set argv = vec::push::str(argv strings::copy(vec::get::str(args i)))
@@ -968,7 +968,7 @@ pub fn run_tests: (args :&vec[str]) {
     /! Run the compiler's test command !/
     set out = use! proc::run::output(compiler argv)
     use dasu(out)
-    if use proc::run::last_exit() != 0 {
+    if use proc::run::last::exit() != 0 {
         exit(1)
     }
 }

@@ -29,7 +29,7 @@ load kioto::proc
    pgp_sig = "signature.asc"
    
    [pkgbuild.security]
-   verify_checksum = true
+   verify::checksum = true
    verify_signature = true
    require_ssl = true
    allow_unsigned = false
@@ -47,33 +47,33 @@ load kioto::proc
    fedora = { package = "sqlite-devel", repo = "updates" }
 !/
 
-pub fn db_path: () :str {
+pub fn db::path: () :str {
     set home = env::var("HOME")
     if home == "" { return "" }
     return strings::concat(home "/.owl/pkgbuild")
 }
 
-pub fn db_file: () :str {
-    return use! pkgbuild::db_path() + "/packages.toml"
+pub fn db::file: () :str {
+    return use! pkgbuild::db::path() + "/packages.toml"
 }
 
 pub fn init: () :bool {
-    set dir = use! pkgbuild::db_path()
+    set dir = use! pkgbuild::db::path()
     if dir == "" { return false }
     if !fs::exists(dir) {
-        use! util::mkdir_p(strings::copy(dir))
+        use! util::mkdir::p(strings::copy(dir))
     }
-    set f = use! pkgbuild::db_file()
+    set f = use! pkgbuild::db::file()
     if !fs::exists(f) {
         set initial = "# Owl PKGBUILD Database\n# PKGBUILD-style package definitions\n# Managed by Owl package manager\n# Format: [[pkgbuild]] sections with source, security, build, distros tables\n\n"
-        use! util::write_file(f initial)
+        use! util::write::file(f initial)
     }
     use dasu("  [OK]    PKGBUILD database initialized at " + f)
     return true
 }
 
 pub fn list: () {
-    set f = use! pkgbuild::db_file()
+    set f = use! pkgbuild::db::file()
     if !fs::exists(f) {
         use dasu("  [FAIL]  PKGBUILD database not initialized. Run 'owl pkgbuild init' first.")
         return
@@ -92,10 +92,10 @@ pub fn list: () {
                 set next_line = use! util::trim(lines at j)
                 if use! strings::starts::with(next_line "[[") { break }
                 if use! strings::starts::with(next_line "name =") {
-                    set name = use! semver::extract_str_val(next_line)
+                    set name = use! semver::extract::str::val(next_line)
                 }
                 if use! strings::starts::with(next_line "version =") {
-                    set ver = use! semver::extract_str_val(next_line)
+                    set ver = use! semver::extract::str::val(next_line)
                 }
                 set j += 1
             }
@@ -120,14 +120,14 @@ pub fn add: (name :&str version :&str url :&str sha256 :&str desc :&str) :bool {
     set url = strings::copy(url)
     set sha256 = strings::copy(sha256)
     set desc = strings::copy(desc)
-    set f = use! pkgbuild::db_file()
+    set f = use! pkgbuild::db::file()
     if !fs::exists(f) {
         use! pkgbuild::init()
     }
     
     set home = env::var("HOME")
-    set distro = use! os::detect_id()
-    set fam = use! os::detect_family()
+    set distro = use! os::detect::id()
+    set fam = use! os::detect::family()
     
     set entry = "" :str mut
     set entry = entry + "[[pkgbuild]]\n"
@@ -138,12 +138,12 @@ pub fn add: (name :&str version :&str url :&str sha256 :&str desc :&str) :bool {
     set entry = entry + "url = \"" + url + "\"\n"
     set entry = entry + "os_id = \"" + distro + "\"\n"
     set entry = entry + "os_family = \"" + fam + "\"\n"
-    set entry = entry + "added = \"" + use! util::i64_to_string(time::now::ns()) + "\"\n"
+    set entry = entry + "added = \"" + use! util::i64::to::string(time::now::ns()) + "\"\n"
     set entry = entry + "\n"
     set entry = entry + "[pkgbuild.source]\n"
     set entry = entry + "url = \"" + url + "\"\n"
     set entry = entry + "sha256 = \"" + sha256 + "\"\n"
-    set entry = entry + "verify_checksum = true\n"
+    set entry = entry + "verify::checksum = true\n"
     set entry = entry + "verify_signature = true\n"
     set entry = entry + "require_ssl = true\n"
     set entry = entry + "allow_unsigned = false\n"
@@ -157,13 +157,13 @@ pub fn add: (name :&str version :&str url :&str sha256 :&str desc :&str) :bool {
     
     set content = fs::read(f)
     set new_content = content + entry
-    use! util::write_file(f new_content)
+    use! util::write::file(f new_content)
     use dasu("  [OK]    PKGBUILD '" name + "' version " + version + " added")
     return true
 }
 
 pub fn lookup: (name :&str) :str {
-    set f = use! pkgbuild::db_file()
+    set f = use! pkgbuild::db::file()
     if !fs::exists(f) { return "" }
     set content = fs::read(f)
     set lines = strings::split(content "\n")
@@ -178,10 +178,10 @@ pub fn lookup: (name :&str) :str {
                 set next_line = use! util::trim(lines at j)
                 if use! strings::starts::with(next_line "[[") { break }
                 if use! strings::starts::with(next_line "name =") {
-                    set found_name = use! semver::extract_str_val(next_line)
+                    set found_name = use! semver::extract::str::val(next_line)
                 }
                 if use! strings::starts::with(next_line "version =") {
-                    set found_ver = use! semver::extract_str_val(next_line)
+                    set found_ver = use! semver::extract::str::val(next_line)
                 }
                 set j += 1
             }
@@ -194,15 +194,15 @@ pub fn lookup: (name :&str) :str {
     return ""
 }
 
-pub fn verify_checksum: (name :&str file_path :&str) :bool {
+pub fn verify::checksum: (name :&str file_path :&str) :bool {
     set name = strings::copy(name)
     set file_path = strings::copy(file_path)
-    set f = use! pkgbuild::db_file()
+    set f = use! pkgbuild::db::file()
     if !fs::exists(f) {
         use dasu("  [FAIL]  PKGBUILD database not initialized")
         return false
     }
-    set expected_sha = use! pkgbuild::get_checksum_from_db(name)
+    set expected_sha = use! pkgbuild::get::checksum::from::db(name)
     if len(expected_sha) == 0 {
         use dasu("  [WARN]  no checksum recorded for '" + name + "', skipping verification")
         return true
@@ -219,8 +219,8 @@ pub fn verify_checksum: (name :&str file_path :&str) :bool {
     }
 }
 
-pub fn get_checksum_from_db: (name :&str) :str {
-    set f = use! pkgbuild::db_file()
+pub fn get::checksum::from::db: (name :&str) :str {
+    set f = use! pkgbuild::db::file()
     if !fs::exists(f) { return "" }
     set content = fs::read(f)
     set lines = strings::split(content "\n")
@@ -235,11 +235,11 @@ pub fn get_checksum_from_db: (name :&str) :str {
                 set next_line = use! util::trim(lines at j)
                 if use! strings::starts::with(next_line "[[") { break }
                 if use! strings::starts::with(next_line "name =") {
-                    set found_name = use! semver::extract_str_val(next_line)
+                    set found_name = use! semver::extract::str::val(next_line)
                 }
                 if found_name == name {
                     if use! strings::starts::with(next_line "sha256 =") {
-                        set found_sha = use! semver::extract_str_val(next_line)
+                        set found_sha = use! semver::extract::str::val(next_line)
                     }
                 }
                 set j += 1
@@ -253,8 +253,8 @@ pub fn get_checksum_from_db: (name :&str) :str {
     return ""
 }
 
-pub fn get_source_url: (name :&str) :str {
-    set f = use! pkgbuild::db_file()
+pub fn get::source::url: (name :&str) :str {
+    set f = use! pkgbuild::db::file()
     if !fs::exists(f) { return "" }
     set content = fs::read(f)
     set lines = strings::split(content "\n")
@@ -269,11 +269,11 @@ pub fn get_source_url: (name :&str) :str {
                 set next_line = use! util::trim(lines at j)
                 if use! strings::starts::with(next_line "[[") { break }
                 if use! strings::starts::with(next_line "name =") {
-                    set found_name = use! semver::extract_str_val(next_line)
+                    set found_name = use! semver::extract::str::val(next_line)
                 }
                 if found_name == name {
                     if use! strings::starts::with(next_line "url =") {
-                        set found_url = use! semver::extract_str_val(next_line)
+                        set found_url = use! semver::extract::str::val(next_line)
                     }
                 }
                 set j += 1
@@ -287,8 +287,8 @@ pub fn get_source_url: (name :&str) :str {
     return ""
 }
 
-pub fn security_policy: (name :&str) :str {
-    set f = use! pkgbuild::db_file()
+pub fn security::policy: (name :&str) :str {
+    set f = use! pkgbuild::db::file()
     if !fs::exists(f) { return "unknown" }
     set content = fs::read(f)
     set lines = strings::split(content "\n")
@@ -303,11 +303,11 @@ pub fn security_policy: (name :&str) :str {
                 set next_line = use! util::trim(lines at j)
                 if use! strings::starts::with(next_line "[[") { break }
                 if use! strings::starts::with(next_line "name =") {
-                    set found_name = use! semver::extract_str_val(next_line)
+                    set found_name = use! semver::extract::str::val(next_line)
                 }
                 if found_name == name {
                     if use! strings::starts::with(next_line "policy =") {
-                        set found_policy = use! semver::extract_str_val(next_line)
+                        set found_policy = use! semver::extract::str::val(next_line)
                     }
                 }
                 set j += 1
@@ -321,8 +321,8 @@ pub fn security_policy: (name :&str) :str {
     return "unknown"
 }
 
-pub fn security_info: (name :&str) {
-    set f = use! pkgbuild::db_file()
+pub fn security::info: (name :&str) {
+    set f = use! pkgbuild::db::file()
     if !fs::exists(f) {
         use dasu("  [FAIL]  PKGBUILD database not initialized")
         return
@@ -339,39 +339,39 @@ pub fn security_info: (name :&str) {
                 set next_line = use! util::trim(lines at j)
                 if use! strings::starts::with(next_line "[[") { break }
                 if use! strings::starts::with(next_line "name =") {
-                    set found_name = use! semver::extract_str_val(next_line)
+                    set found_name = use! semver::extract::str::val(next_line)
                 }
                 if found_name == name {
-                    if use! strings::starts::with(next_line "verify_checksum =") {
-                        set v = use! semver::extract_str_val(next_line)
-                        use dasu("  verify_checksum: " + v)
+                    if use! strings::starts::with(next_line "verify::checksum =") {
+                        set v = use! semver::extract::str::val(next_line)
+                        use dasu("  verify::checksum: " + v)
                     }
                     if use! strings::starts::with(next_line "verify_signature =") {
-                        set v = use! semver::extract_str_val(next_line)
+                        set v = use! semver::extract::str::val(next_line)
                         use dasu("  verify_signature: " + v)
                     }
                     if use! strings::starts::with(next_line "require_ssl =") {
-                        set v = use! semver::extract_str_val(next_line)
+                        set v = use! semver::extract::str::val(next_line)
                         use dasu("  require_ssl: " + v)
                     }
                     if use! strings::starts::with(next_line "allow_unsigned =") {
-                        set v = use! semver::extract_str_val(next_line)
+                        set v = use! semver::extract::str::val(next_line)
                         use dasu("  allow_unsigned: " + v)
                     }
                     if use! strings::starts::with(next_line "policy =") {
-                        set v = use! semver::extract_str_val(next_line)
-                        use dasu("  security_policy: " + v)
+                        set v = use! semver::extract::str::val(next_line)
+                        use dasu("  security::policy: " + v)
                     }
                     if use! strings::starts::with(next_line "ieee_compliant =") {
-                        set v = use! semver::extract_str_val(next_line)
+                        set v = use! semver::extract::str::val(next_line)
                         use dasu("  ieee_compliant: " + v)
                     }
                     if use! strings::starts::with(next_line "cve_check =") {
-                        set v = use! semver::extract_str_val(next_line)
+                        set v = use! semver::extract::str::val(next_line)
                         use dasu("  cve_check: " + v)
                     }
                     if use! strings::starts::with(next_line "signature_required =") {
-                        set v = use! semver::extract_str_val(next_line)
+                        set v = use! semver::extract::str::val(next_line)
                         use dasu("  signature_required: " + v)
                     }
                 }
@@ -429,7 +429,7 @@ pub fn run: (args :&vec[str]) {
                 use dasu("Usage: owl pkgbuild checksum <name>")
             } else {
                 set name = strings::copy(vec::get::str(args 2))
-                set sha = use! pkgbuild::get_checksum_from_db(name)
+                set sha = use! pkgbuild::get::checksum::from::db(name)
                 if len(sha) > 0 {
                     use dasu("  " + name + " sha256: " + sha)
                 } else {
@@ -442,7 +442,7 @@ pub fn run: (args :&vec[str]) {
                 use dasu("Usage: owl pkgbuild url <name>")
             } else {
                 set name = strings::copy(vec::get::str(args 2))
-                set url = use! pkgbuild::get_source_url(name)
+                set url = use! pkgbuild::get::source::url(name)
                 if len(url) > 0 {
                     use dasu("  " + name + " source: " + url)
                 } else {
@@ -455,7 +455,7 @@ pub fn run: (args :&vec[str]) {
                 use dasu("Usage: owl pkgbuild security <name>")
             } else {
                 set name = strings::copy(vec::get::str(args 2))
-                set policy = use! pkgbuild::security_policy(name)
+                set policy = use! pkgbuild::security::policy(name)
                 use dasu("  " + name + " security policy: " + policy)
             }
         }
@@ -464,7 +464,7 @@ pub fn run: (args :&vec[str]) {
                 use dasu("Usage: owl pkgbuild info <name>")
             } else {
                 set name = strings::copy(vec::get::str(args 2))
-                use! pkgbuild::security_info(name)
+                use! pkgbuild::security::info(name)
             }
         }
         _ { use dasu("Unknown pkgbuild subcommand: " + sub)

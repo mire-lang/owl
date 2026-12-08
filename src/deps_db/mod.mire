@@ -39,33 +39,33 @@ load kioto::fs
    install_cmd = "make install"
 !/
 
-pub fn db_path: () :str {
+pub fn db::path: () :str {
     set home = env::var("HOME")
     if home == "" { return "" }
     return strings::concat(home "/.owl/deps_db")
 }
 
-pub fn db_file: () :str {
-    return use! deps_db::db_path() + "/packages.toml"
+pub fn db::file: () :str {
+    return use! deps_db::db::path() + "/packages.toml"
 }
 
 pub fn init: () :bool {
-    set dir = use! deps_db::db_path()
+    set dir = use! deps_db::db::path()
     if dir == "" { return false }
     if !fs::exists(dir) {
-        use! util::mkdir_p(strings::copy(dir))
+        use! util::mkdir::p(strings::copy(dir))
     }
-    set f = use! deps_db::db_file()
+    set f = use! deps_db::db::file()
     if !fs::exists(f) {
         set initial = "# Owl Dependency Database\n# Managed by Owl package manager\n# Edit with care or use 'owl deps add' command\n\n"
-        use! util::write_file(f initial)
+        use! util::write::file(f initial)
     }
     use dasu("  [OK]    dependency database initialized at " + f)
     return true
 }
 
 pub fn list: () {
-    set f = use! deps_db::db_file()
+    set f = use! deps_db::db::file()
     if !fs::exists(f) {
         use dasu("  [FAIL]  dependency database not initialized. Run 'owl deps-db init' first.")
         return
@@ -84,10 +84,10 @@ pub fn list: () {
                 set next_line = use! util::trim(lines at j)
                 if use! strings::starts::with(next_line "[[") { break }
                 if use! strings::starts::with(next_line "name =") {
-                    set name = use! semver::extract_str_val(next_line)
+                    set name = use! semver::extract::str::val(next_line)
                 }
                 if use! strings::starts::with(next_line "version =") {
-                    set ver = use! semver::extract_str_val(next_line)
+                    set ver = use! semver::extract::str::val(next_line)
                 }
                 set j += 1
             }
@@ -106,15 +106,15 @@ pub fn add: (name :&str version :&str repo :&str description :&str) :bool {
     set version = strings::copy(version)
     set repo = strings::copy(repo)
     set description = strings::copy(description)
-    set f = use! deps_db::db_file()
+    set f = use! deps_db::db::file()
     if !fs::exists(f) {
         use! deps_db::init()
     }
     
     set home = env::var("HOME")
-    set distro = use! os::detect_id()
-    set fam = use! os::detect_family()
-    set pm = use! os::package_manager()
+    set distro = use! os::detect::id()
+    set fam = use! os::detect::family()
+    set pm = use! os::package::manager()
     
     set entry = "" :str mut
     set entry = entry + "[[packages]]\n"
@@ -124,19 +124,19 @@ pub fn add: (name :&str version :&str repo :&str description :&str) :bool {
     set entry = entry + "repo = \"" + repo + "\"\n"
     set entry = entry + "os_id = \"" + distro + "\"\n"
     set entry = entry + "os_family = \"" + fam + "\"\n"
-    set entry = entry + "package_manager = \"" + pm + "\"\n"
-    set entry = entry + "added = \"" + use! util::i64_to_string(time::now::ns()) + "\"\n"
+    set entry = entry + "package::manager = \"" + pm + "\"\n"
+    set entry = entry + "added = \"" + use! util::i64::to::string(time::now::ns()) + "\"\n"
     set entry = entry + "\n"
     
     set content = fs::read(f)
     set new_content = content + entry
-    use! util::write_file(f new_content)
+    use! util::write::file(f new_content)
     use dasu("  [OK]    package '" name + "' version " + version + " added to dependency database")
     return true
 }
 
 pub fn lookup: (name :&str) :str {
-    set f = use! deps_db::db_file()
+    set f = use! deps_db::db::file()
     if !fs::exists(f) { return "" }
     set content = fs::read(f)
     set lines = strings::split(content "\n")
@@ -151,10 +151,10 @@ pub fn lookup: (name :&str) :str {
                 set next_line = use! util::trim(lines at j)
                 if use! strings::starts::with(next_line "[[") { break }
                 if use! strings::starts::with(next_line "name =") {
-                    set found_name = use! semver::extract_str_val(next_line)
+                    set found_name = use! semver::extract::str::val(next_line)
                 }
                 if use! strings::starts::with(next_line "version =") {
-                    set found_ver = use! semver::extract_str_val(next_line)
+                    set found_ver = use! semver::extract::str::val(next_line)
                 }
                 set j += 1
             }
@@ -167,10 +167,10 @@ pub fn lookup: (name :&str) :str {
     return ""
 }
 
-pub fn get_distro_package: (name :&str) :str {
-    set fam = use! os::detect_family()
-    set id = use! os::detect_id()
-    set f = use! deps_db::db_file()
+pub fn get::distro::package: (name :&str) :str {
+    set fam = use! os::detect::family()
+    set id = use! os::detect::id()
+    set f = use! deps_db::db::file()
     if !fs::exists(f) { return "" }
     set content = fs::read(f)
     set lines = strings::split(content "\n")
@@ -185,7 +185,7 @@ pub fn get_distro_package: (name :&str) :str {
                 set next_line = use! util::trim(lines at j)
                 if use! strings::starts::with(next_line "[[") { break }
                 if use! strings::starts::with(next_line "name =") {
-                    set found_name = use! semver::extract_str_val(next_line)
+                    set found_name = use! semver::extract::str::val(next_line)
                 }
                 if found_name == name {
                     set search = fam + " = "
@@ -220,8 +220,8 @@ pub fn get_distro_package: (name :&str) :str {
     return ""
 }
 
-pub fn get_checksum: (name :&str) :str {
-    set f = use! deps_db::db_file()
+pub fn get::checksum: (name :&str) :str {
+    set f = use! deps_db::db::file()
     if !fs::exists(f) { return "" }
     set content = fs::read(f)
     set lines = strings::split(content "\n")
@@ -236,11 +236,11 @@ pub fn get_checksum: (name :&str) :str {
                 set next_line = use! util::trim(lines at j)
                 if use! strings::starts::with(next_line "[[") { break }
                 if use! strings::starts::with(next_line "name =") {
-                    set found_name = use! semver::extract_str_val(next_line)
+                    set found_name = use! semver::extract::str::val(next_line)
                 }
                 if found_name == name {
                     if use! strings::starts::with(next_line "sha256 =") {
-                        set found_sha = use! semver::extract_str_val(next_line)
+                        set found_sha = use! semver::extract::str::val(next_line)
                     }
                 }
                 set j += 1
@@ -254,8 +254,8 @@ pub fn get_checksum: (name :&str) :str {
     return ""
 }
 
-pub fn get_repo: (name :&str) :str {
-    set f = use! deps_db::db_file()
+pub fn get::repo: (name :&str) :str {
+    set f = use! deps_db::db::file()
     if !fs::exists(f) { return "" }
     set content = fs::read(f)
     set lines = strings::split(content "\n")
@@ -270,11 +270,11 @@ pub fn get_repo: (name :&str) :str {
                 set next_line = use! util::trim(lines at j)
                 if use! strings::starts::with(next_line "[[") { break }
                 if use! strings::starts::with(next_line "name =") {
-                    set found_name = use! semver::extract_str_val(next_line)
+                    set found_name = use! semver::extract::str::val(next_line)
                 }
                 if found_name == name {
                     if use! strings::starts::with(next_line "repo =") {
-                        set found_repo = use! semver::extract_str_val(next_line)
+                        set found_repo = use! semver::extract::str::val(next_line)
                     }
                 }
                 set j += 1
@@ -334,9 +334,9 @@ pub fn run: (args :&vec[str]) {
                 use dasu("Usage: owl deps-db get-pkg <name>")
             } else {
                 set name = strings::copy(vec::get::str(args 2))
-                set pkg = use! deps_db::get_distro_package(name)
+                set pkg = use! deps_db::get::distro::package(name)
                 if len(pkg) > 0 {
-                    use dasu("  " + name + " -> " + pkg + " (for " + use! os::detect_family() + ")")
+                    use dasu("  " + name + " -> " + pkg + " (for " + use! os::detect::family() + ")")
                 } else {
                     use dasu("  package '" + name + "' not found for this distro")
                 }
@@ -347,7 +347,7 @@ pub fn run: (args :&vec[str]) {
                 use dasu("Usage: owl deps-db get-checksum <name>")
             } else {
                 set name = strings::copy(vec::get::str(args 2))
-                set sha = use! deps_db::get_checksum(name)
+                set sha = use! deps_db::get::checksum(name)
                 if len(sha) > 0 {
                     use dasu("  " + name + " sha256: " + sha)
                 } else {
@@ -360,7 +360,7 @@ pub fn run: (args :&vec[str]) {
                 use dasu("Usage: owl deps-db get-repo <name>")
             } else {
                 set name = strings::copy(vec::get::str(args 2))
-                set repo = use! deps_db::get_repo(name)
+                set repo = use! deps_db::get::repo(name)
                 if len(repo) > 0 {
                     use dasu("  " + name + " repo: " + repo)
                 } else {

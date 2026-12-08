@@ -51,7 +51,7 @@ pub fn root: (out_dir :str) :str {
 
 // The compiler's cache root: <output>/.cache. Named here so there is exactly one
 // place that knows the spelling, shared with owl.toml's [paths] cache.
-pub fn compiler_root: (out_dir :str) :str {
+pub fn compiler::root: (out_dir :str) :str {
     return out_dir + "/.cache"
 }
 
@@ -59,20 +59,20 @@ pub fn compiler_root: (out_dir :str) :str {
 // Keyed by the manifest content hash: the resolution depends on the manifest and
 // on what is installed, so it is neither per-checkout nor content-addressed.
 
-pub fn resolution_path: (out_dir :str, manifest_sha :str) :str {
+pub fn resolution::path: (out_dir :str, manifest_sha :str) :str {
     return use! cache::root(out_dir) + "/resolution/" + manifest_sha
 }
 
-pub fn put_resolution: (out_dir :str, manifest_sha :str, content :str) :bool {
+pub fn put::resolution: (out_dir :str, manifest_sha :str, content :str) :bool {
     set dir = use! cache::root(out_dir) + "/resolution"
-    use! util::mkdir_p(strings::copy(dir))
-    return use! util::write_file(use! cache::resolution_path(out_dir manifest_sha) content)
+    use! util::mkdir::p(strings::copy(dir))
+    return use! util::write::file(use! cache::resolution::path(out_dir manifest_sha) content)
 }
 
 // A cache that can fail a build is worse than no cache, so an unreadable or
 // absent entry is a miss, not an error.
-pub fn get_resolution: (out_dir :str, manifest_sha :str) :str {
-    set path = use! cache::resolution_path(out_dir manifest_sha)
+pub fn get::resolution: (out_dir :str, manifest_sha :str) :str {
+    set path = use! cache::resolution::path(out_dir manifest_sha)
     if !fs::exists(path) {
         return ""
     }
@@ -84,8 +84,8 @@ pub fn get_resolution: (out_dir :str, manifest_sha :str) :str {
 // The manifest's SHA-256, which keys every resolution entry. Recomputed per
 // build: the manifest is small and this is what makes the cache correct rather
 // than merely fast.
-pub fn manifest_digest: (manifest_path :str) :str {
-    return use! util::sha256sum_hex(manifest_path)
+pub fn manifest::digest: (manifest_path :str) :str {
+    return use! util::sha256sum::hex(manifest_path)
 }
 
 // ── Maintenance ──────────────────────────────────────────────────
@@ -98,14 +98,14 @@ pub fn purge: (out_dir :str) :bool {
     if !fs::exists(dir) {
         return true
     }
-    return fs::remove_all(dir)
+    return fs::remove::all(dir)
 }
 
 // Reports what is on disk, for `owl info` and for diagnosing a stale cache.
 pub fn describe: (out_dir :str) :str {
     set lines = "" :str mut
     set owl_dir = use! cache::root(out_dir)
-    set c_dir = use! cache::compiler_root(out_dir)
+    set c_dir = use! cache::compiler::root(out_dir)
     if fs::exists(owl_dir) {
         set lines = lines + "  owl cache     " + owl_dir + "\n"
     }

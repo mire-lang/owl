@@ -10,10 +10,10 @@
 
 ## Owl v1.3.0 Release Notes
 
-- **CLI flag validation fixed** — `owl build -d`, `owl build --debug`, `owl build -O`, `owl build -B`, `owl run -d`, `owl run --debug`, `owl run -R`, `owl test --release`, `owl test -j` and other flags that `build::compile()`/`test_config()` already handled were rejected by `args::allowed_flags()` with `E0012: Unknown flag`. All flags the compiler supports are now declared.
+- **CLI flag validation fixed** — `owl build -d`, `owl build --debug`, `owl build -O`, `owl build -B`, `owl run -d`, `owl run --debug`, `owl run -R`, `owl test --release`, `owl test -j` and other flags that `build::compile()`/`test::config()` already handled were rejected by `args::allowed::flags()` with `E0012: Unknown flag`. All flags the compiler supports are now declared.
 - **`owl load <name> [version]` implemented** — adds a dependency to `[dependencies]` in `owl.toml`. Without a version it uses a local path `~/.owl/libs/<name>`; with a version it declares a versioned registry dependency. Follow with `owl install`.
 - **Version unified** — README, `owl.toml`, and the fallback constant all report `v1.3.0`.
-- **`owl info`** now resolves the compiler through `util::compiler_cmd()` (honoring `owl.toml [build] compiler` and `MIRE_COMPILER`) instead of hardcoding `mire`.
+- **`owl info`** now resolves the compiler through `util::compiler::cmd()` (honoring `owl.toml [build] compiler` and `MIRE_COMPILER`) instead of hardcoding `mire`.
 - **`owl new` template** uses `src/main.mire`, `pub fn main: ()`, and `[paths] sources = "src"`, matching the codebase convention.
 
 ## Global flags

@@ -32,7 +32,7 @@
 - Pass/fail counted; `lib/` directories excluded from discovery
 
 ### TOML parser
-- `toml_get(file, section, key)` -- reads a single key from a TOML section
+- `toml::get(file, section, key)` -- reads a single key from a TOML section
 - `toml_keys(file, section)` -- lists all keys in a TOML section
 - Handles `[section]` headers, `key = "value"` pairs, `# comments`
 - Strips quotes from values automatically
@@ -57,13 +57,13 @@
 - Registry resolution: scans configured registries when no explicit registry field
 - **Path dependencies are locked too.** `dep_resolver::resolve()` used to `continue`
   past any dep absent from the registry index, writing a lock with zero
-  `[[package]]` entries. `lockfile::in_sync()` then compared 0 locked packages
+  `[[package]]` entries. `lockfile::in::sync()` then compared 0 locked packages
   against N declared deps and re-resolved on every single command. Local/path
   deps are now recorded with `registry = "local"` plus their declared path
   (and version, when `owl.toml` pins one), read back via
-  `dep_resolver::declared_dep_field()`.
+  `dep_resolver::declared::dep::field()`.
 - **Entry format is column-aligned to width 8** and the reader depends on it:
-  `lockfile::packages()` searches for `\nname     = "` and `get_field()` for
+  `lockfile::packages()` searches for `\nname     = "` and `get::field()` for
   `\npath     = "`, `\nversion  = "`, `\nregistry = "`. Writers in
   `dep_resolver` (both the entry writer and the "is it already locked?" search
   key) must emit that alignment or the lookup silently finds nothing.
@@ -118,13 +118,13 @@ Owl relies on compiler built-ins (not kioto imports):
 
 ## Audit hardening (0.31.0)
 
-- **`util::expand_home(path)`** — expands a leading `~` to `$HOME`. Wired into
+- **`util::expand::home(path)`** — expands a leading `~` to `$HOME`. Wired into
   `cmd_check`, `cmd_checkup` deps check, `checkup --fix deps`, and
   `lockfile_validate`; TOML `~/.owl/...` paths are otherwise unresolvable.
-- **`util::record_build()`** — appends to `~/.owl/cache/build_status.toml`
-  after a successful compile (gated on `proc::run::last_exit() == 0`), feeding
+- **`util::record::build()`** — appends to `~/.owl/cache/build_status.toml`
+  after a successful compile (gated on `proc::run::last::exit() == 0`), feeding
   `owl profile`'s build count. Subprocess success is judged ONLY by
-  `last_exit()`, never by string-matching tool output (that was the
+  `last::exit()`, never by string-matching tool output (that was the
   `owl export` "tar + zstd required" bug).
 - **`gc` is safe by construction:** dry-run default (`--yes` to delete), skips
   flat working copies (`libs/<pkg>/` with a top-level `meta.toml`/`owl.toml`,

@@ -16,7 +16,7 @@ load kioto::proc
 load! /src/lockfile
 load kioto::proc
 load! /src/_externs
-pub fn append_c_and_security_flags: (argv :vec[str]) :vec[str] {
+pub fn append::c::and::security::flags: (argv :vec[str]) :vec[str] {
     // Return fresh storage. Returning an alias of argv makes the assignment at
     // the call site release the same vector that the new binding still uses.
     set out = [] :vec[str] mut
@@ -27,40 +27,40 @@ pub fn append_c_and_security_flags: (argv :vec[str]) :vec[str] {
     }
 
     // ── [c] ──
-    set c_sources = use! util::toml_get_array("owl.toml" "c" "sources")
+    set c_sources = use! util::toml::get::array("owl.toml" "c" "sources")
     set si = 0 :i64 mut
     while si < vec::len(c_sources) {
-        set src = use! util::list_get(c_sources si)
+        set src = use! util::list::get(c_sources si)
         if src != "" {
             set out = vec::push::str(out "--c-source")
             set out = vec::push::str(out strings::copy(src))
         }
         set si = si + 1
     }
-    set c_include = use! util::toml_get_array("owl.toml" "c" "include")
+    set c_include = use! util::toml::get::array("owl.toml" "c" "include")
     set ci = 0 :i64 mut
     while ci < vec::len(c_include) {
-        set inc = use! util::list_get(c_include ci)
+        set inc = use! util::list::get(c_include ci)
         if inc != "" {
             set out = vec::push::str(out "--c-include")
             set out = vec::push::str(out strings::copy(inc))
         }
         set ci = ci + 1
     }
-    set c_cflags = use! util::toml_get_array("owl.toml" "c" "cflags")
+    set c_cflags = use! util::toml::get::array("owl.toml" "c" "cflags")
     set cf = 0 :i64 mut
     while cf < vec::len(c_cflags) {
-        set flag = use! util::list_get(c_cflags cf)
+        set flag = use! util::list::get(c_cflags cf)
         if flag != "" {
             set out = vec::push::str(out "--cflag")
             set out = vec::push::str(out strings::copy(flag))
         }
         set cf = cf + 1
     }
-    set c_libs = use! util::toml_get_array("owl.toml" "c" "libs")
+    set c_libs = use! util::toml::get::array("owl.toml" "c" "libs")
     set cl = 0 :i64 mut
     while cl < vec::len(c_libs) {
-        set lib_name = use! util::list_get(c_libs cl)
+        set lib_name = use! util::list::get(c_libs cl)
         if lib_name != "" {
             set out = vec::push::str(out "--c-lib")
             set out = vec::push::str(out strings::copy(lib_name))
@@ -69,7 +69,7 @@ pub fn append_c_and_security_flags: (argv :vec[str]) :vec[str] {
     }
 
     // ── [security] ──
-    set sec_mode = use! util::toml_get("owl.toml" "security" "mode")
+    set sec_mode = use! util::toml::get("owl.toml" "security" "mode")
     // Only forwarded when the manifest states a mode. The compiler already
     // defaults to open when no mode is given, and omitting the flag also avoids
     // having to write the word "open" here, which cannot be a string literal
@@ -79,10 +79,10 @@ pub fn append_c_and_security_flags: (argv :vec[str]) :vec[str] {
         set out = vec::push::str(out strings::copy(sec_mode))
     }
 
-    set sec_externs = use! util::toml_get_array("owl.toml" "security" "externs")
+    set sec_externs = use! util::toml::get::array("owl.toml" "security" "externs")
     set se = 0 :i64 mut
     while se < vec::len(sec_externs) {
-        set pattern = use! util::list_get(sec_externs se)
+        set pattern = use! util::list::get(sec_externs se)
         if pattern != "" {
             set out = vec::push::str(out "--extern")
             set out = vec::push::str(out strings::copy(pattern))
@@ -106,22 +106,22 @@ pub fn append_c_and_security_flags: (argv :vec[str]) :vec[str] {
     // another: `set x = <vec[str] expr>` over an existing vec[str] local is
     // rejected by the typechecker, so the fallback cannot be a plain reassignment.
     set lib_src = [] :vec[str] mut
-    set lib_dashed = use! util::toml_get_array("owl.toml" "security" "extern-libs")
+    set lib_dashed = use! util::toml::get::array("owl.toml" "security" "extern-libs")
     set lib_dashed_n = vec::len(lib_dashed)
     set li = 0 :i64 mut
     while li < lib_dashed_n {
-        set lib_d = use! util::list_get(lib_dashed li)
+        set lib_d = use! util::list::get(lib_dashed li)
         if lib_d != "" {
             set lib_src = vec::push::str(lib_src strings::copy(lib_d))
         }
         set li = li + 1
     }
     if vec::len(lib_src) == 0 {
-        set lib_under = use! util::toml_get_array("owl.toml" "security" "extern_libs")
+        set lib_under = use! util::toml::get::array("owl.toml" "security" "extern_libs")
         set lib_under_n = vec::len(lib_under)
         set lj = 0 :i64 mut
         while lj < lib_under_n {
-            set lib_u = use! util::list_get(lib_under lj)
+            set lib_u = use! util::list::get(lib_under lj)
             if lib_u != "" {
                 set lib_src = vec::push::str(lib_src strings::copy(lib_u))
             }
@@ -130,22 +130,22 @@ pub fn append_c_and_security_flags: (argv :vec[str]) :vec[str] {
     }
     set sl = 0 :i64 mut
     while sl < vec::len(lib_src) {
-        set lib_name = use! util::list_get(lib_src sl)
+        set lib_name = use! util::list::get(lib_src sl)
         set out = vec::push::str(out "--extern-lib")
         set out = vec::push::str(out strings::copy(lib_name))
         set sl = sl + 1
     }
-    set sec_macros = use! util::toml_get_array("owl.toml" "security" "macros")
+    set sec_macros = use! util::toml::get::array("owl.toml" "security" "macros")
     set sm = 0 :i64 mut
     while sm < vec::len(sec_macros) {
-        set mac = use! util::list_get(sec_macros sm)
+        set mac = use! util::list::get(sec_macros sm)
         if mac != "" {
             set out = vec::push::str(out "--allow-macro")
             set out = vec::push::str(out strings::copy(mac))
         }
         set sm = sm + 1
     }
-    if use! util::toml_get("owl.toml" "security" "allow-unsafe") == "true" {
+    if use! util::toml::get("owl.toml" "security" "allow-unsafe") == "true" {
         set out = vec::push::str(out "--allow-unsafe")
     }
     return out
@@ -154,8 +154,8 @@ pub fn append_c_and_security_flags: (argv :vec[str]) :vec[str] {
 /! Validate the project environment before compilation. A missing or stale
    lockfile is a dependency-management state, not a compiler error: Owl asks
    once whether it may resolve/install through its normal installer. !/
-pub fn ensure_project_dependencies: () :bool {
-    if use! lockfile::exists() && use! lockfile::in_sync() {
+pub fn ensure::project::dependencies: () :bool {
+    if use! lockfile::exists() && use! lockfile::in::sync() {
         return true
     }
 
@@ -170,23 +170,23 @@ pub fn ensure_project_dependencies: () :bool {
         use dasu("  dependency resolution failed; compilation was not started")
         return false
     }
-    if !use! lockfile::exists() || !use! lockfile::in_sync() {
+    if !use! lockfile::exists() || !use! lockfile::in::sync() {
         /! The resolver can finish successfully before the lockfile's canonical
            manifest digest is visible to the follow-up check (notably for a new
            project with no dependencies). Normalize once, then require the
            ordinary consistency check before allowing the compiler to run. !/
         if !use! lockfile::generate() { return false }
     }
-    return use! lockfile::exists() && use! lockfile::in_sync()
+    return use! lockfile::exists() && use! lockfile::in::sync()
 }
 
 /! Generate the explicit compiler configuration used by `owl test`. Tests
    must receive the same dependency roots and runtime policy as builds; relying
    on Avenys to rediscover owl.toml would quietly reintroduce the old project
    manager boundary. !/
-pub fn test_config: (args :&vec[str]) :str {
-    set profile = use! util::config_required("build" "profile") :str mut
-    set opt = use! util::config_required("build" "opt-level") :str mut
+pub fn test::config: (args :&vec[str]) :str {
+    set profile = use! util::config::required("build" "profile") :str mut
+    set opt = use! util::config::required("build" "opt-level") :str mut
     if use! args::flag::has(args "--release") || use! args::flag::has(args "-r") {
         set profile = "release"
         set opt = "3"
@@ -195,10 +195,10 @@ pub fn test_config: (args :&vec[str]) :str {
         set profile = "debug"
         set opt = "0"
     }
-    set requested_opt = use! util::arg_value(args "--opt-level")
+    set requested_opt = use! util::arg::value(args "--opt-level")
     if requested_opt != "" { set opt = requested_opt }
 
-    set entry = use! util::config_required("project" "entry")
+    set entry = use! util::config::required("project" "entry")
 // ----- owl resolves, it does not decide. A test needs an executable, and what
 // ----- a project publishes is irrelevant to that, so the artifact the
 // ----- manifest declares is not consulted here. Forwarding it was how a
@@ -211,9 +211,9 @@ pub fn test_config: (args :&vec[str]) :str {
 // ----- owl writes a normalized mire config per artifact; the tier and target
 // ----- must still honor the project's owl.toml so full-tier projects (e.g.
 // ----- the avenys test suite) don't silently regress to "minimal".
-set runtime = use! util::arg_value(args "--runtime") :str mut
+set runtime = use! util::arg::value(args "--runtime") :str mut
 if runtime == "" {
-    set runtime = use! util::config_default("build" "runtime" "minimal")
+    set runtime = use! util::config::default("build" "runtime" "minimal")
 // ----- A test needs the runtime to run on, so a manifest declaring
 // ----- runtime = "none" is lifted to "minimal" here. An explicit --runtime is
 // ----- left alone: the caller asked for that tier by name.
@@ -221,22 +221,22 @@ if runtime == "" {
 }
 
     set target = env::var("OWL_TEST_TARGET") :str mut
-    if target == "" { set target = use! util::arg_value(args "--target") }
+    if target == "" { set target = use! util::arg::value(args "--target") }
     if target == "" { set target = "x86_64-unknown-linux-gnu" }
-    set output = use! util::config_required("paths" "output")
-    set cache = use! util::config_required("paths" "cache")
+    set output = use! util::config::required("paths" "output")
+    set cache = use! util::config::required("paths" "cache")
     set config = cache + "/mire-test-config.toml"
-    use! util::mkdir_p(strings::copy(cache))
+    use! util::mkdir::p(strings::copy(cache))
     set compiler_output = output + "/" + profile
-    if !use! util::write_mire_config(strings::copy(config) strings::copy(entry) strings::copy(profile) strings::copy(opt) strings::copy(artifact) strings::copy(runtime) strings::copy(target) strings::copy(compiler_output) strings::copy(cache) use! deps::compiler_lib_dirs()) {
-        use! util::error_line("OWL0005" "could not write normalized Mire test configuration")
+    if !use! util::write::mire::config(strings::copy(config) strings::copy(entry) strings::copy(profile) strings::copy(opt) strings::copy(artifact) strings::copy(runtime) strings::copy(target) strings::copy(compiler_output) strings::copy(cache) use! deps::compiler::lib::dirs()) {
+        use! util::error::line("OWL0005" "could not write normalized Mire test configuration")
         exit(1)
     }
     return config
 }
 
 pub fn compile: (args :&vec[str] is_run :bool) {
-    set is_proj = use! util::has_project() :bool mut
+    set is_proj = use! util::has::project() :bool mut
 
     set n = vec::len(args) :i64 mut
     set file_idx = 0 :i64 mut
@@ -306,9 +306,9 @@ pub fn compile: (args :&vec[str] is_run :bool) {
         if cli_file == "" {
             if file_idx > 0 && file_idx < n { set cli_file = vec::get::str(args file_idx) }
         }
-        if cli_file == "" { set cli_file = use! util::project_entry() }
+        if cli_file == "" { set cli_file = use! util::project::entry() }
         if cli_file == "" {
-            use! util::error_line("OWL0002" "no input file or conventional main file found")
+            use! util::error::line("OWL0002" "no input file or conventional main file found")
             exit(1)
         } else {
             set argv = [] :vec[str] mut
@@ -320,25 +320,25 @@ pub fn compile: (args :&vec[str] is_run :bool) {
                 set argv = vec::push::str(argv cli_opt)
             }
             set argv = vec::push::str(argv "--lib-dir")
-            set argv = vec::push::str(argv use! deps::compiler_lib_dirs())
+            set argv = vec::push::str(argv use! deps::compiler::lib::dirs())
             if extra_flags != "" {
                 set toks = strings::split(extra_flags " ")
                 set ti = 0 :i64 mut
                 while ti < len(toks) {
-                    set tk = use! util::list_get(toks ti)
+                    set tk = use! util::list::get(toks ti)
                     if tk != "" { set argv = vec::push::str(argv tk) }
                     set ti += 1
                 }
             }
-            set out = use! util::run_compiler(argv)
+            set out = use! util::run::compiler(argv)
             use dasu(out)
         }
     } else {
-        if !use! build::ensure_project_dependencies() {
-            use! util::error_line("OWL0003" "dependencies are unresolved")
+        if !use! build::ensure::project::dependencies() {
+            use! util::error::line("OWL0003" "dependencies are unresolved")
             exit(1)
         } else {
-            set entry = use! util::config_required("project" "entry")
+            set entry = use! util::config::required("project" "entry")
             set file = entry :str mut
             if cli_file != "" && fs::exists(cli_file) {
                 if use! util::endswith(cli_file ".mire") {
@@ -348,8 +348,8 @@ pub fn compile: (args :&vec[str] is_run :bool) {
                     // `owl build <project-dir>` works without changing cwd.
                     set proj_owl_toml = strings::concat(cli_file "/owl.toml")
                     if fs::exists(proj_owl_toml) {
-                        set dir_entry = use! util::toml_get(proj_owl_toml "project" "input") :str mut
-                        if dir_entry == "" { set dir_entry = use! util::toml_get(proj_owl_toml "project" "entry") }
+                        set dir_entry = use! util::toml::get(proj_owl_toml "project" "input") :str mut
+                        if dir_entry == "" { set dir_entry = use! util::toml::get(proj_owl_toml "project" "entry") }
                         if dir_entry == "" {
                             if fs::exists(cli_file + "/src/main.mire") { set dir_entry = "src/main.mire" }
                             if dir_entry == "" && fs::exists(cli_file + "/src/main.mr") { set dir_entry = "src/main.mr" }
@@ -360,45 +360,45 @@ pub fn compile: (args :&vec[str] is_run :bool) {
                             set slash = strings::concat(cli_file "/")
                             set file = strings::concat(slash dir_entry)
                         }
-                        set dir_output = use! util::toml_get(proj_owl_toml "paths" "output")
+                        set dir_output = use! util::toml::get(proj_owl_toml "paths" "output")
                         if dir_output != "" { set out_dir = dir_output :str mut }
-                        set dir_cache = use! util::toml_get(proj_owl_toml "paths" "cache")
+                        set dir_cache = use! util::toml::get(proj_owl_toml "paths" "cache")
                         if dir_cache != "" { set cache_dir = dir_cache :str mut }
                     }
                 }
             }
             }
 
-            set profile = use! util::config_required("build" "profile") :str mut
-            set opt = use! util::config_required("build" "opt-level") :str mut
+            set profile = use! util::config::required("build" "profile") :str mut
+            set opt = use! util::config::required("build" "opt-level") :str mut
             if cli_profile != "" { set profile = cli_profile }
             if cli_opt != "" { set opt = cli_opt }
 
-            set out_dir = use! util::config_required("paths" "output") :str mut
-            set cache_dir = use! util::config_required("paths" "cache") :str mut
+            set out_dir = use! util::config::required("paths" "output") :str mut
+            set cache_dir = use! util::config::required("paths" "cache") :str mut
 
-set artifact = use! util::arg_value(args "--artifact") :str mut
+set artifact = use! util::arg::value(args "--artifact") :str mut
     if artifact == "" { 
-        set artifact = use! util::config_default("build" "artifact" "bin") 
+        set artifact = use! util::config::default("build" "artifact" "bin") 
     }
-            set runtime = use! util::arg_value(args "--runtime") :str mut
+            set runtime = use! util::arg::value(args "--runtime") :str mut
             if runtime == "" {
-                set runtime = use! util::config_default("build" "runtime" "minimal")
+                set runtime = use! util::config::default("build" "runtime" "minimal")
             }
             set target = env::var("OWL_TEST_TARGET") :str mut
-            if target == "" { set target = use! util::arg_value(args "--target") }
+            if target == "" { set target = use! util::arg::value(args "--target") }
             if target == "" { set target = "x86_64-unknown-linux-gnu" }
 
             if !fs::exists(file) {
-                use! util::error_line("OWL0002" "input not found: " + file)
+                use! util::error::line("OWL0002" "input not found: " + file)
                 exit(1)
             } else {
                 set cache = cache_dir
                 set output = out_dir
-                use! util::mkdir_p(strings::copy(cache))
-                use! util::mkdir_p(strings::copy(output))
+                use! util::mkdir::p(strings::copy(cache))
+                use! util::mkdir::p(strings::copy(output))
 
-                set out_dir2 = use! util::config_required("paths" "output")
+                set out_dir2 = use! util::config::required("paths" "output")
                 set compiler_output = output + "/" + profile
 
                 set argv = [] :vec[str] mut
@@ -418,13 +418,13 @@ set artifact = use! util::arg_value(args "--artifact") :str mut
                 set argv = vec::push::str(argv "--cache-dir")
                 set argv = vec::push::str(argv strings::copy(cache))
                 set argv = vec::push::str(argv "--lib-dir")
-                set argv = vec::push::str(argv use! deps::compiler_lib_dirs())
-                set argv = use! build::append_c_and_security_flags(argv)
+                set argv = vec::push::str(argv use! deps::compiler::lib::dirs())
+                set argv = use! build::append::c::and::security::flags(argv)
                 if extra_flags != "" {
                     set toks = strings::split(extra_flags " ")
                     set ti = 0 :i64 mut
                     while ti < len(toks) {
-                        set tk = use! util::list_get(toks ti)
+                        set tk = use! util::list::get(toks ti)
                         if tk != "" {
                             set argv = vec::push::str(argv strings::copy(tk))
                         }
@@ -433,10 +433,10 @@ set artifact = use! util::arg_value(args "--artifact") :str mut
                 }
 
                 if is_run {
-                    set build_out = use! util::run_compiler(argv)
+                    set build_out = use! util::run::compiler(argv)
                     use dasu(build_out)
-                    if use proc::run::last_exit() == 0 {
-                        use! util::record_build()
+                    if use proc::run::last::exit() == 0 {
+                        use! util::record::build()
                         /! Derive the artifact stem by slicing, not by replacing.
                            The strip used to run through strings::replace::all on a
                            binding produced by strings::copy, and that binding holds
@@ -478,10 +478,10 @@ set artifact = use! util::arg_value(args "--artifact") :str mut
                         use proc::run::spawn(bin run_args)
                     }
                 } else {
-                    set out = use! util::run_compiler(argv)
+                    set out = use! util::run::compiler(argv)
                     use dasu(out)
-                    if use proc::run::last_exit() == 0 {
-                        use! util::record_build()
+                    if use proc::run::last::exit() == 0 {
+                        use! util::record::build()
                     }
                 }
             }
