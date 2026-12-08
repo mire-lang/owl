@@ -1,0 +1,175 @@
+module wire
+
+load kioto::strings
+
+// The Owl/Avenys protocol uses only protobuf wire types 0 and 2.
+// This module deliberately returns binary-safe strings: a string is a byte
+// sequence here, not necessarily UTF-8. Message-specific encoders will build
+// on these primitives and keep field numbers in the frozen .proto order.
+
+pub fn append::byte: (output :&str, byte_value :i64) :str {
+    return strings::concat(output strings::from::byte(byte_value & 255))
+}
+
+// Return an unsigned varint. A negative value is invalid for protocol fields
+// that are declared unsigned, so the empty string is returned as an error.
+pub fn encode::varint: (value :i64) :str {
+    if value < 0 { return "" }
+    set remaining = value mut
+    set output = "" :str mut
+    set finished = false mut
+    while finished == false {
+        set current = remaining & 127
+        set remaining = remaining >> 7
+        if remaining == 0 {
+            set output = use! wire::append::byte(output current)
+            set finished = true
+        } else {
+            set output = use! wire::append::byte(output current | 128)
+        }
+    }
+    return output
+}
+
+// Return the unsigned varint value, or -1 when the input ended or contained
+// more than ten varint bytes. The protocol rejects negative unsigned values.
+pub fn decode::varint::value: (input :&str, start_offset :i64) :i64 {
+    if start_offset < 0 || start_offset >= strings::len(input) { return -1 }
+    set value = 0 :i64 mut
+    set offset = start_offset mut
+    set byte_count = 0 mut
+    while byte_count < 10 && offset < strings::len(input) {
+        set byte = strings::char::at(input offset)
+        // The public Mire integer type is signed i64. Values using bit 63 or
+        // above cannot be represented and must not wrap into a negative value.
+        if byte_count == 9 && (byte & 127) != 0 { return -1 }
+        set value = value | ((byte & 127) << (byte_count * 7))
+        set offset = offset + 1
+        set byte_count = byte_count + 1
+        if (byte & 128) == 0 { return value }
+    }
+    return -1
+}
+
+// Return the first offset after an unsigned varint, or -1 for malformed input.
+pub fn decode::varint::next::offset: (input :&str, start_offset :i64) :i64 {
+    if start_offset < 0 || start_offset >= strings::len(input) { return -1 }
+    set offset = start_offset mut
+    set byte_count = 0 mut
+    while byte_count < 10 && offset < strings::len(input) {
+        set byte = strings::char::at(input offset)
+        if byte_count == 9 && (byte & 127) != 0 { return -1 }
+        set offset = offset + 1
+        set byte_count = byte_count + 1
+        if (byte & 128) == 0 { return offset }
+    }
+    return -1
+}
+
+pub fn encode::frame: (payload :&str) :str {
+    // 64 MiB is the hard frame limit. Reject before constructing the frame.
+    if strings::len(payload) > 67108864 { return "" }
+    return strings::concat(use! wire::encode::varint(strings::len(payload)) payload)
+}
+
+// Return the first byte after a complete frame, or -1 for an incomplete or
+// oversized frame. A zero-length frame is the session-close marker.
+pub fn decode::frame::next::offset: (input :&str, start_offset :i64) :i64 {
+    set frame_length = use! wire::decode::varint::value(input start_offset)
+    set body_offset = use! wire::decode::varint::next::offset(input start_offset)
+    if frame_length < 0 || frame_length > 67108864 || body_offset < 0 { return -1 }
+    if frame_length > strings::len(input) - body_offset { return -1 }
+    return body_offset + frame_length
+}
+
+pub fn decode::frame::payload: (input :&str, start_offset :i64) :str {
+    set frame_length = use! wire::decode::varint::value(input start_offset)
+    set body_offset = use! wire::decode::varint::next::offset(input start_offset)
+    set frame_end = use! wire::decode::frame::next::offset(input start_offset)
+    if frame_length < 0 || frame_end < 0 || frame_length == 0 { return "" }
+    return strings::substr(input body_offset frame_length)
+}
+
+pub fn write::field::key: (field_number :i64, wire_type :i64) :str {
+    if field_number <= 0 || field_number > 536870911 { return "" }
+    if wire_type != 0 && wire_type != 2 { return "" }
+    return use! wire::encode::varint((field_number << 3) | wire_type)
+}
+
+pub fn write::varint::field: (field_number :i64, value :i64) :str {
+    set key = use! wire::write::field::key(field_number 0)
+    set encoded_value = use! wire::encode::varint(value)
+    if key == "" || encoded_value == "" { return "" }
+    return strings::concat(key encoded_value)
+}
+
+pub fn write::bytes::field: (field_number :i64, value :&str) :str {
+    set key = use! wire::write::field::key(field_number 2)
+    if key == "" { return "" }
+    set length = use! wire::encode::varint(strings::len(value))
+    return strings::concat(strings::concat(key length) value)
+}
+
+// Validate UTF-8 without treating arbitrary byte fields as text.
+pub fn is::valid::utf8: (value :&str) :bool {
+    set offset = 0 mut
+    set byte_length = strings::len(value)
+    while offset < byte_length {
+        set first_byte = strings::char::at(value offset)
+        if first_byte >= 0 && first_byte <= 127 {
+            set offset = offset + 1
+        } elif first_byte >= 194 && first_byte <= 223 {
+            if offset + 1 >= byte_length { return false }
+            set second_byte = strings::char::at(value offset + 1)
+            if second_byte < 128 || second_byte > 191 { return false }
+            set offset = offset + 2
+        } elif first_byte == 224 {
+            if offset + 2 >= byte_length { return false }
+            set second_byte = strings::char::at(value offset + 1)
+            set third_byte = strings::char::at(value offset + 2)
+            if second_byte < 160 || second_byte > 191 || third_byte < 128 || third_byte > 191 { return false }
+            set offset = offset + 3
+        } elif (first_byte >= 225 && first_byte <= 236) || (first_byte >= 238 && first_byte <= 239) {
+            if offset + 2 >= byte_length { return false }
+            set second_byte = strings::char::at(value offset + 1)
+            set third_byte = strings::char::at(value offset + 2)
+            if second_byte < 128 || second_byte > 191 || third_byte < 128 || third_byte > 191 { return false }
+            set offset = offset + 3
+        } elif first_byte == 237 {
+            if offset + 2 >= byte_length { return false }
+            set second_byte = strings::char::at(value offset + 1)
+            set third_byte = strings::char::at(value offset + 2)
+            if second_byte < 128 || second_byte > 159 || third_byte < 128 || third_byte > 191 { return false }
+            set offset = offset + 3
+        } elif first_byte == 240 {
+            if offset + 3 >= byte_length { return false }
+            set second_byte = strings::char::at(value offset + 1)
+            set third_byte = strings::char::at(value offset + 2)
+            set fourth_byte = strings::char::at(value offset + 3)
+            if second_byte < 144 || second_byte > 191 || third_byte < 128 || third_byte > 191 || fourth_byte < 128 || fourth_byte > 191 { return false }
+            set offset = offset + 4
+        } elif first_byte >= 241 && first_byte <= 243 {
+            if offset + 3 >= byte_length { return false }
+            set second_byte = strings::char::at(value offset + 1)
+            set third_byte = strings::char::at(value offset + 2)
+            set fourth_byte = strings::char::at(value offset + 3)
+            if second_byte < 128 || second_byte > 191 || third_byte < 128 || third_byte > 191 || fourth_byte < 128 || fourth_byte > 191 { return false }
+            set offset = offset + 4
+        } elif first_byte == 244 {
+            if offset + 3 >= byte_length { return false }
+            set second_byte = strings::char::at(value offset + 1)
+            set third_byte = strings::char::at(value offset + 2)
+            set fourth_byte = strings::char::at(value offset + 3)
+            if second_byte < 128 || second_byte > 143 || third_byte < 128 || third_byte > 191 || fourth_byte < 128 || fourth_byte > 191 { return false }
+            set offset = offset + 4
+        } else {
+            return false
+        }
+    }
+    return true
+}
+
+pub fn write::string::field: (field_number :i64, value :&str) :str {
+    if use! wire::is::valid::utf8(value) == false { return "" }
+    return use! wire::write::bytes::field(field_number value)
+}

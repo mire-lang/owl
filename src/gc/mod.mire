@@ -1,0 +1,175 @@
+module gc
+
+load mire::vec
+load kioto::strings
+load kioto::fs
+load! /src/util
+load! /src/args
+
+/! Garbage-collect broken packages and orphaned dependencies.
+   Scans the package store (~/.owl/libs) and classifies every entry.
+
+   The store layout is FLAT: a versioned install is <pkg>@<ver>/ and the
+   active version of a package is the <pkg> symlink pointing at it. The
+   previous implementation assumed a nested layout (<pkg>/<ver>/meta.toml),
+   which this store never uses, so it classified every versioned install as
+   a "flat working copy" and never found a single orphan.
+
+   Categories:
+     [broken]    <pkg>@<ver> exists but has no owl.toml, no [project] entry,
+                 or the declared entry file is missing. Unusable.
+     [dangling]  <pkg> symlink whose target does not exist.
+     [orphan]    <pkg>@<ver> is valid but the package has no active <pkg>
+                 symlink, so nothing references it.
+     [stale]     <pkg>@<ver> is valid but a newer version is active. Kept by
+                 default (rollback); removed with --stale.
+     [dep-orphan] a valid install declares a dependency path that no longer
+                 exists in the store.
+
+   Default is dry-run; pass --yes/-y to actually remove.
+!/
+pub fn run: (args :&vec[str]) {
+    set do_delete = use! args::flag::has(args "--yes") || use! args::flag::has(args "-y")
+    set drop_stale = use! args::flag::has(args "--stale")
+    set lib_dir = use! util::owl::home::libs()
+
+    set gc_broken = 0 :i64 mut
+    set gc_dangling = 0 :i64 mut
+    set gc_orphan = 0 :i64 mut
+    set gc_stale = 0 :i64 mut
+    set gc_dep_orphan = 0 :i64 mut
+    set gc_kept = 0 :i64 mut
+
+    if !do_delete {
+        use dasu("  dry run (use --yes to actually remove)")
+    }
+
+    if !fs::exists(lib_dir) {
+        use dasu("  gc: no package store at " + lib_dir)
+        use dasu("  done")
+        return
+    }
+
+    set gc_entries = use! util::list::dir(lib_dir)
+    set gc_n = vec::len(gc_entries)
+    set gc_i = 0 :i64 mut
+    while gc_i < gc_n {
+        set gc_name = use! util::list::get(gc_entries gc_i)
+        set gc_path = lib_dir + "/" + gc_name
+        set gc_at = strings::index(gc_name "@")
+
+        if gc_at > 0 {
+            /! Versioned install: <pkg>@<ver> !/
+            set gc_pkg = strings::substr(gc_name 0 gc_at)
+            set gc_ver = strings::substr(gc_name gc_at + 1 200)
+            set gc_manifest = gc_path + "/owl.toml"
+
+            if !fs::exists(gc_manifest) {
+                use dasu("  [broken]    " + gc_name + " (no owl.toml)")
+                if do_delete {
+                    use! util::rm::RF(gc_path)
+                }
+                set gc_broken += 1
+            } else {
+                set gc_entry = use! util::toml::get(gc_manifest "project" "entry")
+                if gc_entry == "" {
+                    use dasu("  [broken]    " + gc_name + " (owl.toml declares no entry)")
+                    if do_delete {
+                        use! util::rm::RF(gc_path)
+                    }
+                    set gc_broken += 1
+                } else {
+                    set gc_entry_path = gc_path + "/" + gc_entry
+                    if !fs::exists(gc_entry_path) {
+                        use dasu("  [broken]    " + gc_name + " (entry file missing: " + gc_entry + ")")
+                        if do_delete {
+                            use! util::rm::RF(gc_path)
+                        }
+                        set gc_broken += 1
+                    } else {
+                        /! Valid install. Is this the active version? !/
+                        set gc_active = lib_dir + "/" + gc_pkg
+                        if use! util::trusted::path::exists(gc_active) {
+                            set gc_active_manifest = gc_active + "/owl.toml"
+                            set gc_active_ver = "" :str mut
+                            if fs::exists(gc_active_manifest) {
+                                set gc_active_ver = use! util::toml::get(gc_active_manifest "project" "version")
+                            }
+                            if gc_active_ver == gc_ver {
+                                set gc_kept += 1
+                                set gc_dep_orphan += use! gc::check::deps(gc_path)
+                            } else {
+                                use dasu("  [stale]     " + gc_name + " (active: " + gc_active_ver + ")")
+                                if drop_stale && do_delete {
+                                    use! util::rm::RF(gc_path)
+                                }
+                                set gc_stale += 1
+                            }
+                        } else {
+                            use dasu("  [orphan]    " + gc_name + " (no active " + gc_pkg + " symlink)")
+                            if do_delete {
+                                use! util::rm::RF(gc_path)
+                            }
+                            set gc_orphan += 1
+                        }
+                    }
+                }
+            }
+        } else {
+            /! Flat entry: active symlink or working copy.
+               The check uses the unrestricted variant: a symlink may legally
+               point outside ~/.owl (a source checkout, for instance), and the
+               sandboxed fs::exists reports those as missing. !/
+            if !use! util::trusted::path::exists(gc_path) {
+                use dasu("  [dangling]  " + gc_name + " (symlink target missing)")
+                if do_delete {
+                    use! util::rm::RF(gc_path)
+                }
+                set gc_dangling += 1
+            } else {
+                set gc_kept += 1
+            }
+        }
+        set gc_i += 1
+    }
+
+    use dasu("  gc: " + use! util::i64::to::string(gc_broken) + " broken, " + use! util::i64::to::string(gc_dangling) + " dangling, " + use! util::i64::to::string(gc_orphan) + " orphaned, " + use! util::i64::to::string(gc_stale) + " stale, " + use! util::i64::to::string(gc_dep_orphan) + " dep-orphans, " + use! util::i64::to::string(gc_kept) + " kept")
+    use dasu("  done")
+}
+
+/! Counts dependencies declared by the install at `pkg_dir` whose path is no
+   longer present in the store. Returns the number of orphan references. !/
+pub fn check::deps: (pkg_dir :str) :i64 {
+    set cd_count = 0 :i64 mut
+    set cd_lock = pkg_dir + "/owl.lock"
+    if !fs::exists(cd_lock) { return cd_count }
+    set cd_text = fs::read(cd_lock)
+    if cd_text == "" { return cd_count }
+    set cd_lines = strings::split(cd_text "\n")
+    set cd_n = vec::len(cd_lines)
+    set cd_i = 0 :i64 mut
+    while cd_i < cd_n {
+        set cd_line = use! util::trim(vec::get::str(cd_lines cd_i))
+        if use! util::startswith(cd_line "path") {
+            set cd_eq = strings::index(cd_line "=")
+            if cd_eq >= 0 {
+                set cd_raw = use! util::trim(strings::substr(cd_line cd_eq + 1 500))
+                set cd_len = strings::len(cd_raw)
+                if cd_len >= 2 {
+                    set cd_val = strings::substr(cd_raw 1 cd_len - 2)
+                    /! Only store paths can go missing; a local "./src/..." path
+                       lives inside the install itself. !/
+                    if use! util::startswith(cd_val "~/.owl/libs/") {
+                        set cd_target = use! util::expand::home(cd_val)
+                        if !use! util::trusted::path::exists(cd_target) {
+                            use dasu("  [dep-orphan] " + use! util::basename(pkg_dir) + " -> " + cd_val + " (missing)")
+                            set cd_count += 1
+                        }
+                    }
+                }
+            }
+        }
+        set cd_i += 1
+    }
+    return cd_count
+}

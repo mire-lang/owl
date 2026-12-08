@@ -1,18 +1,18 @@
 # Owl Technical Notes
 
-## Architecture (v1.1.2)
+## Architecture (v1.6.14)
 
 ### CLI core
-- Entrypoint: `code/main.mire` (slim dispatcher)
-- Codebase modularized into 18 sub-packages under `code/`:
+- Entrypoint: `src/main.mire` (slim dispatcher)
+- Codebase modularized into 18 sub-packages under `src/`:
   `util`, `crypto`, `trust`, `registry`, `build`, `check`, `info`, `ui`,
   `args`, `deps`, `export`, `gc`, `install`, `lockfile`, `profile`, `semver`, `upgrade`
 - All internal modules imported via `load!` (local) with `use!` calls
-- `load!` modules use path prefixes (`/code/util`, `/code/crypto`, etc.)
+- `load!` modules use path prefixes (`/src/util`, `/src/crypto`, etc.)
 - Supports both long commands and pacman-style short flags (`-B`, `-T`, `-S`, etc.)
 
 ### Command dispatch
-- `main()` reads `env_args()[1]` as the command
+- `main()` reads `env::args()[1]` as the command
 - `-V`, `-h`, `-N`/`new` handled first (no args copy needed)
 - Remaining commands use `a1..a15` args copy chain for ownership
 - Pacman subflags (`-Ss`, `-Qi`, etc.) handled in fallback block
@@ -32,7 +32,7 @@
 - Pass/fail counted; `lib/` directories excluded from discovery
 
 ### TOML parser
-- `toml_get(file, section, key)` -- reads a single key from a TOML section
+- `toml::get(file, section, key)` -- reads a single key from a TOML section
 - `toml_keys(file, section)` -- lists all keys in a TOML section
 - Handles `[section]` headers, `key = "value"` pairs, `# comments`
 - Strips quotes from values automatically
@@ -57,13 +57,13 @@
 - Registry resolution: scans configured registries when no explicit registry field
 - **Path dependencies are locked too.** `dep_resolver::resolve()` used to `continue`
   past any dep absent from the registry index, writing a lock with zero
-  `[[package]]` entries. `lockfile::in_sync()` then compared 0 locked packages
+  `[[package]]` entries. `lockfile::in::sync()` then compared 0 locked packages
   against N declared deps and re-resolved on every single command. Local/path
   deps are now recorded with `registry = "local"` plus their declared path
   (and version, when `owl.toml` pins one), read back via
-  `dep_resolver::declared_dep_field()`.
+  `dep_resolver::declared::dep::field()`.
 - **Entry format is column-aligned to width 8** and the reader depends on it:
-  `lockfile::packages()` searches for `\nname     = "` and `get_field()` for
+  `lockfile::packages()` searches for `\nname     = "` and `get::field()` for
   `\npath     = "`, `\nversion  = "`, `\nregistry = "`. Writers in
   `dep_resolver` (both the entry writer and the "is it already locked?" search
   key) must emit that alignment or the lookup silently finds nothing.
@@ -84,22 +84,21 @@ as proof of integrity, and package installation still requires the registry
 checksum and Ed25519 verification unless `--no-verify` is explicitly chosen.
 
 ### Module resolution
-- Internal modules: `load!` with path prefixes (`/code/util`, `/code/crypto`)
+- Internal modules: `load!` with path prefixes (`/src/util`, `/src/crypto`)
 - External packages: `load kioto` (from `owl.toml [dependencies]`)
 - `use!` mandatory for all calls into `load!`-imported modules
 - `--lib-dir` flag enables custom library search path
 
 ### Built-in functions used
-Owl relies on compiler built-ins (not kioto imports):
-- `proc::run` -- execute command, capture stdout
+Owl reaches the host through the platform layer of the standard library and
+the packages it depends on:
+- `mire::pal::fs`, `mire::pal::file`, `mire::pal::dir` -- the files
+- `mire::pal::proc` -- run a command and capture what it says
+- `mire::pal::root` -- the sandbox root of the program
+- `kioto::fs`, `kioto::strings`, `kioto::proc`, `kioto::env`, `kioto::crypto`,
+  `kioto::net` -- the rest of what a package manager needs
 - `dasu` -- print to stdout
-- `fs_exists`, `fs_is_dir`, `fs_read`, `fs_write`, `fs_drop`, `fs_list`,
-  `fs_mkdir`, `fs_rmdir`, `fs_copy`, `fs_move`
-- `strings::split`, `strings::trim`, `strings::startswith`, `strings::endswith`,
-  `strings::substr`, `strings::replace`, `strings::index`, `strings::join`
-- `lists::get`, `lists::push`, `len`
-- `env_args`, `env_get`
-- `rt_vec_get_str`, `rt_vec_len`, `rt_i64_to_string`, `rt_string_to_i64`
+- `env::args` -- the command line of the program
 
 ### Cache management
 - `owl clean --cache` clears `.cache/`
@@ -118,13 +117,13 @@ Owl relies on compiler built-ins (not kioto imports):
 
 ## Audit hardening (0.31.0)
 
-- **`util::expand_home(path)`** — expands a leading `~` to `$HOME`. Wired into
+- **`util::expand::home(path)`** — expands a leading `~` to `$HOME`. Wired into
   `cmd_check`, `cmd_checkup` deps check, `checkup --fix deps`, and
   `lockfile_validate`; TOML `~/.owl/...` paths are otherwise unresolvable.
-- **`util::record_build()`** — appends to `~/.owl/cache/build_status.toml`
-  after a successful compile (gated on `proc::run::last_exit() == 0`), feeding
+- **`util::record::build()`** — appends to `~/.owl/cache/build_status.toml`
+  after a successful compile (gated on `proc::run::last::exit() == 0`), feeding
   `owl profile`'s build count. Subprocess success is judged ONLY by
-  `last_exit()`, never by string-matching tool output (that was the
+  `last::exit()`, never by string-matching tool output (that was the
   `owl export` "tar + zstd required" bug).
 - **`gc` is safe by construction:** dry-run default (`--yes` to delete), skips
   flat working copies (`libs/<pkg>/` with a top-level `meta.toml`/`owl.toml`,

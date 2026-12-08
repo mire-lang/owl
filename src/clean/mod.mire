@@ -1,0 +1,165 @@
+module clean
+
+load kioto::strings
+load kioto::fs
+load! /src/util
+load! /src/args
+
+/! Clean project artifacts.
+   Default is dry-run; pass --yes/-y to actually remove.
+   Flags:
+     --bin       remove bin/ (output directory)
+     --cache     remove bin/.cache/ and bin/.owl/ (project caches)
+     --all|-A    both --bin and --cache
+     --global    remove ~/.owl/cache and ~/.owl/tmp (global caches, NOT libs/)
+     --yes|-y    actually remove (disable dry-run)
+     --dry-run   force dry-run (explicit)
+!/
+pub fn run: (args :&vec[str]) {
+    set clean_bin = false :bool mut
+    set clean_cache = false :bool mut
+    set clean_all = false :bool mut
+    set clean_global = false :bool mut
+    set do_delete = false :bool mut
+    set force_dry_run = false :bool mut
+
+    set n = vec::len(args)
+    set i = 2 :i64 mut
+    while i < n {
+        set a = vec::get::str(args i)
+        if a == "--bin" { set clean_bin = true }
+        if a == "--cache" { set clean_cache = true }
+        if a == "--all" || a == "-A" { set clean_all = true }
+        if a == "--global" { set clean_global = true }
+        if a == "--yes" || a == "-y" { set do_delete = true }
+        if a == "--dry-run" { set force_dry_run = true }
+        set i += 1
+    }
+
+    if force_dry_run {
+        set do_delete = false
+    }
+
+    if clean_global {
+        /! Global clean: only cache/tmp, NEVER libs/ !/
+        set owl_home = use! util::owl::home()
+        set cache_dir = owl_home + "/cache"
+        set tmp_dir = owl_home + "/tmp"
+        set cleaned = false :bool mut
+
+        if !do_delete {
+            if fs::exists(cache_dir) {
+                use dasu("  would remove " + cache_dir)
+                set cleaned = true
+            }
+            if fs::exists(tmp_dir) {
+                use dasu("  would remove " + tmp_dir)
+                set cleaned = true
+            }
+            if !cleaned {
+                use dasu("  nothing to clean (no global cache/tmp)")
+            } else {
+                use dasu("  (dry run; pass --yes to actually remove)")
+            }
+            return
+        }
+
+        if fs::exists(cache_dir) {
+            use! util::rm::RF(cache_dir)
+            if !fs::exists(cache_dir) {
+                use dasu("  [OK]   removed " + cache_dir)
+            } else {
+                use dasu("  [FAIL] could not remove " + cache_dir)
+            }
+            set cleaned = true
+        }
+        if fs::exists(tmp_dir) {
+            use! util::rm::RF(tmp_dir)
+            if !fs::exists(tmp_dir) {
+                use dasu("  [OK]   removed " + tmp_dir)
+            } else {
+                use dasu("  [FAIL] could not remove " + tmp_dir)
+            }
+            set cleaned = true
+        }
+        if !cleaned {
+            use dasu("  nothing to clean (no global cache/tmp)")
+        }
+        return
+    }
+
+    /! Project clean !/
+    if !clean_bin && !clean_cache && !clean_all {
+        set clean_bin = true
+        set clean_cache = true
+    }
+    if clean_all {
+        set clean_bin = true
+        set clean_cache = true
+    }
+
+    set project_has_cleaned = false :bool mut
+
+    if !do_delete {
+        /! Dry run: report what would be removed !/
+        if clean_bin {
+            if fs::exists("bin") {
+                use dasu("  would remove bin/")
+                set project_has_cleaned = true
+            }
+        }
+        if clean_cache {
+            if fs::exists("bin/.cache") {
+                use dasu("  would remove bin/.cache/")
+                set project_has_cleaned = true
+            }
+            if fs::exists("bin/.owl") {
+                use dasu("  would remove bin/.owl/")
+                set project_has_cleaned = true
+            }
+        }
+        if !project_has_cleaned {
+            use dasu("  nothing to clean")
+        } else {
+            use dasu("  (dry run; pass --yes to actually remove)")
+        }
+        return
+    }
+
+    /! Actually remove !/
+    if clean_bin {
+        if fs::exists("bin") {
+            use! util::rm::RF("bin")
+            if !fs::exists("bin") {
+                use dasu("  [OK]   removed bin/")
+            } else {
+                use dasu("  [FAIL] could not remove bin/")
+            }
+            set project_has_cleaned = true
+        }
+    }
+    if clean_cache {
+        if fs::exists("bin/.cache") {
+            use! util::rm::RF("bin/.cache")
+            if !fs::exists("bin/.cache") {
+                use dasu("  [OK]   removed bin/.cache/")
+            } else {
+                use dasu("  [FAIL] could not remove bin/.cache/")
+            }
+            set project_has_cleaned = true
+        }
+        if fs::exists("bin/.owl") {
+            use! util::rm::RF("bin/.owl")
+            if !fs::exists("bin/.owl") {
+                use dasu("  [OK]   removed bin/.owl/")
+            } else {
+                use dasu("  [FAIL] could not remove bin/.owl/")
+            }
+            set project_has_cleaned = true
+        }
+    }
+
+    if !project_has_cleaned {
+        use dasu("  nothing to clean")
+    }
+}

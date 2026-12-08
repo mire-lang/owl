@@ -1,0 +1,143 @@
+module _externs
+
+/! 
+   Centralized extern declarations for Owl.
+   All modules should `load! /src/_externs` and use `_externs::pal_*`, `_externs::rt_*`, etc.
+!/
+
+/! ── Platform layer ──────────────────────────────────────────────── !/
+
+/! The platform calls live in the Mire standard library now, so the
+    functions below are thin wrappers over `mire::pal`. They keep the names
+    Owl has always used, so the modules that call them do not change.
+
+    The categories are reached under their canonical paths: the short name
+    of a category follows the order the modules were loaded in, and Owl's
+    dependency Kioto has a `proc` module of its own. The canonical path
+    always names the category it spells. !/
+
+load mire::pal::root
+load mire::pal::dir
+load mire::pal::file
+load mire::pal::sbx
+load mire::pal::tty
+load mire::pal::proc
+load mire::pal::fs
+load mire::pal::host
+load mire::str
+
+/! Process capture !/
+pub fn rt_proc_capture_argv: (cmd :&str, args :vec[str]) :str {
+    return mire::pal::proc::capture(cmd args)
+}
+
+/! Process capture with a working directory and an option to fold the
+    errors of the child into its output. !/
+pub fn rt_proc_capture_argv2: (cmd :&str, args :vec[str], cwd :&str, merge_err :i64) :str {
+    if merge_err != 0 { return mire::pal::proc::capture::merged(cmd args cwd) }
+    return mire::pal::proc::capture::in(cmd args cwd)
+}
+
+/! The status of the last command the shell ran. !/
+pub fn rt_proc_last_exit: () :i64 { return mire::pal::proc::last::exit::status() }
+
+/! Directory enumeration by handle.
+
+    A root is a directory the program trusts, and a listing walks the
+    entries below it. The name of an entry is written into a buffer the
+    caller owns. !/
+pub fn rt_pal_root_open: (path :&str) :i64 { return mire::pal::root::open(path) }
+pub fn rt_pal_root_close: (root :i64) { mire::pal::root::close(root) }
+pub fn rt_pal_dir_open: (root :i64, path :&str) :i64 { return mire::pal::dir::open(root path) }
+pub fn rt_pal_dir_next_name: (dir :i64, out :&mut str, cap :i64) :i64 {
+    return mire::pal::dir::next::name(dir out cap)
+}
+pub fn rt_pal_dir_close: (dir :i64) { mire::pal::dir::close(dir) }
+
+/! Sandbox policy: authorise owl's own store (~/.owl) as a second root. !/
+pub fn rt_sbx_set_tool_home: (path :&str) { mire::pal::sbx::set::tool::home(path) }
+
+/! Write a file, by path.
+
+    Kioto's `fs::write` opens the file below a root handle, so an absolute
+    path is refused there: the path would tell the kernel to ignore the
+    root and turn the capability into a filesystem-wide handle. Owl's own
+    files live under `~/.owl`, which the tool home authorises, so they are
+    written through the path-based call instead. The sandbox still applies:
+    a path outside the project root and outside the tool home is refused. !/
+pub fn rt_fs_write_path: (path :&str, data :&str) :bool {
+    set length = mire::str::len(data) :i64 mut
+    return mire::pal::fs::write(path data length)
+}
+
+/! The size of a file, by path.
+
+    A size is read through a file handle, and a handle is opened below a
+    root: the root is the directory the file sits in and the child is its
+    name, so the path is never an absolute child of a root. !/
+pub fn rt_fs_size: (path :&str) :i64 {
+    set parent = mire::pal::fs::dir(path) mut
+    if parent == "" { set parent = "." }
+    set root = mire::pal::root::open(parent)
+    if root == 0 { return 0 }
+    set file = mire::pal::file::open(root mire::pal::fs::name(path) 1 :i32)
+    set size = 0 :i64 mut
+    if file > 0 {
+        set size = mire::pal::file::size(file)
+        mire::pal::file::close(file)
+    }
+    mire::pal::root::close(root)
+    return size
+}
+
+/! Read one line from the terminal.
+
+    The line comes from the terminal itself, not from standard input, so a
+    pipe that delivered something is not consumed by the read. A program
+    with no terminal to read gets the answer a prompt can proceed with,
+    which is "y". !/
+pub fn rt_read_tty: () :str {
+    set buffer = mire::str::repeat("\0" 256) :str mut
+    set length = mire::pal::tty::read::line(buffer 256)
+    if length <= 0 { return "y" }
+    // The terminator the terminal sent is part of the line the platform
+    // read, and the answer to a prompt is the answer without it.
+    set end = length mut
+    if end > 0 {
+        if mire::pal::host::byte::at(buffer end - 1) == 10 { set end -= 1 }
+    }
+    if end > 0 {
+        if mire::pal::host::byte::at(buffer end - 1) == 13 { set end -= 1 }
+    }
+    return mire::str::substr(buffer 0 end)
+}
+
+/! ── Runtime (rt_*) ────────────────────────────────────────────── !/
+
+/! String/number conversion !/
+pub extern fn rt_string_to_i64: (value :&str) :i64 lib "c"
+pub extern fn rt_i64_to_string: (value :i64) :str lib "c"
+
+/! Memory/string ops !/
+pub extern fn rt_string_copy: (s :&str) :str lib "c"
+pub extern fn rt_string_concat: (left :&str, right :&str) :str lib "c"
+
+/! ── Util (lib "util") ──────────────────────────────────────────── !/
+
+/! TOML operations !/
+pub extern fn toml_get: (file :str, section :str, key :str) :str lib "util"
+pub extern fn toml_set: (file :str, section :str, key :str, value :str) :bool lib "util"
+
+/! Project management !/
+pub extern fn has_project: () :bool lib "util"
+pub extern fn owl_home_cfg: () :str lib "util"
+pub extern fn mkdir_p: (path :str) lib "util"
+pub extern fn error_line: (code :str) :i64 lib "util"
+
+/! Filesystem (lib "util") !/
+pub extern fn fs_exists: (path :&str) :bool lib "util"
+pub extern fn fs_read: (path :&str) :str lib "util"
+pub extern fn fs_write: (path :&str, content :&str) :bool lib "util"
+
+/! ── C standard library ─────────────────────────────────────────── !/
+pub extern fn exit: (code :i64) lib "c"
