@@ -168,7 +168,7 @@ pub fn main: () {
     set owl_home_for_sandbox = strings::concat(env::var("HOME") "/.owl")
     use! util::authorise::tool::home(owl_home_for_sandbox)
 
-    set args = env_args()
+    set args = env::args()
     set n = vec::len(args)
     if n < 2 {
         use! ui::help()

@@ -85,7 +85,7 @@ externs = [
   "owl_archive_*",
 ]
 extern-libs = ["c", "util"]
-macros = ["assert", "assert_eq", "assert_ne", "dbg", "trace_i64"]
+macros = ["assert", "assert::eq", "assert::ne", "dbg", "trace::i64"]
 
 ["owl@lock"]
 version = "3"

@@ -12,7 +12,7 @@
 - Supports both long commands and pacman-style short flags (`-B`, `-T`, `-S`, etc.)
 
 ### Command dispatch
-- `main()` reads `env_args()[1]` as the command
+- `main()` reads `env::args()[1]` as the command
 - `-V`, `-h`, `-N`/`new` handled first (no args copy needed)
 - Remaining commands use `a1..a15` args copy chain for ownership
 - Pacman subflags (`-Ss`, `-Qi`, etc.) handled in fallback block
@@ -90,16 +90,15 @@ checksum and Ed25519 verification unless `--no-verify` is explicitly chosen.
 - `--lib-dir` flag enables custom library search path
 
 ### Built-in functions used
-Owl relies on compiler built-ins (not kioto imports):
-- `proc::run` -- execute command, capture stdout
+Owl reaches the host through the platform layer of the standard library and
+the packages it depends on:
+- `mire::pal::fs`, `mire::pal::file`, `mire::pal::dir` -- the files
+- `mire::pal::proc` -- run a command and capture what it says
+- `mire::pal::root` -- the sandbox root of the program
+- `kioto::fs`, `kioto::strings`, `kioto::proc`, `kioto::env`, `kioto::crypto`,
+  `kioto::net` -- the rest of what a package manager needs
 - `dasu` -- print to stdout
-- `fs_exists`, `fs_is_dir`, `fs_read`, `fs_write`, `fs_drop`, `fs_list`,
-  `fs_mkdir`, `fs_rmdir`, `fs_copy`, `fs_move`
-- `strings::split`, `strings::trim`, `strings::startswith`, `strings::endswith`,
-  `strings::substr`, `strings::replace`, `strings::index`, `strings::join`
-- `lists::get`, `lists::push`, `len`
-- `env_args`, `env_get`
-- `rt_vec_get_str`, `rt_vec_len`, `rt_i64_to_string`, `rt_string_to_i64`
+- `env::args` -- the command line of the program
 
 ### Cache management
 - `owl clean --cache` clears `.cache/`

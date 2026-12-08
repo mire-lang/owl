@@ -994,10 +994,10 @@ pub fn write::mire::config: (path :str entry :str profile :str opt :str artifact
     if vec::len(sec_macros) == 0 {
         set sec_macros = [] :vec[str] mut
         set sec_macros = vec::push::str(sec_macros "assert")
-        set sec_macros = vec::push::str(sec_macros "assert_eq")
-        set sec_macros = vec::push::str(sec_macros "assert_ne")
+        set sec_macros = vec::push::str(sec_macros "assert::eq")
+        set sec_macros = vec::push::str(sec_macros "assert::ne")
         set sec_macros = vec::push::str(sec_macros "dbg")
-        set sec_macros = vec::push::str(sec_macros "trace_i64")
+        set sec_macros = vec::push::str(sec_macros "trace::i64")
     }
 
     set sec_allow_unsafe = use! util::toml::get("owl.toml" "security" "allow-unsafe") :str mut
