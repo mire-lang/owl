@@ -56,7 +56,7 @@ pub fn run: (args :&vec[str]) :i64 {
     set owl_toml = proj + "/owl.toml"
     set toml_content = use! new::minimal::owl::toml(proj)
     use! fs::write(owl_toml toml_content)
-    if !fs::exists(owl_toml) {
+    if (!fs::exists(owl_toml)) {
         use dasu("Error: failed to write owl.toml")
         return 1
     }
@@ -64,7 +64,7 @@ pub fn run: (args :&vec[str]) :i64 {
     set main_mire = proj + "/src/main.mire"
     set main_content = use! new::minimal::main(proj)
     use! fs::write(main_mire main_content)
-    if !fs::exists(main_mire) {
+    if (!fs::exists(main_mire)) {
         use dasu("Error: failed to write src/main.mire")
         return 1
     }

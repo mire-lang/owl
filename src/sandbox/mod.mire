@@ -4,6 +4,7 @@ load mire::vec
 load! /src/util
 load kioto::fs
 load kioto::proc
+load! /src/_externs
 
 /! Sandbox directory for isolated testing (~/.owl/sandbox/).
    All operations within the sandbox are isolated from the main filesystem.
@@ -81,7 +82,7 @@ pub fn run::isolated: (cmd :&str, args :vec[str], sandbox_name :&str) :i64 {
         use! util::mkdir::p(strings::copy(dir))
     }
     set output = proc::run::output::cwd(cmd args dir true)
-    set exit_code = proc::run::last::exit()
+    set exit_code = rt_proc_last_exit()
     return exit_code
 }
 

@@ -98,7 +98,9 @@ pub fn purge: (out_dir :str) :bool {
     if !fs::exists(dir) {
         return true
     }
-    return fs::remove::all(dir)
+    if !fs::exists(dir) { return true }
+    use! util::rm::RF(dir)
+    return true
 }
 
 // Reports what is on disk, for `owl info` and for diagnosing a stale cache.

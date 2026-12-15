@@ -4,6 +4,7 @@ load mire::vec
 load! /src/util
 load kioto::proc
 load! /src/deps
+load! /src/_externs
 
 // Supported artifact types for library packagingpub enum ArtifactType {
     Bin,          // executable (default)
@@ -102,12 +103,12 @@ load! /src/deps
     set artifact = use! packaging::artifact::type::to::compiler(at)
     set out_dir = use! util::config::required("paths" "output")
     set src = use! util::config::required("project" "entry")
-    
+
     set out_file = name
     if at != ArtifactType::Bin && at != ArtifactType::HeaderOnly {
         set out_file = use! packaging::artifact_filename(name, at)
     }
-    
+
     set out_path = "bin/" + profile + "/" + out_file
     set argv = [] :vec[str] mut
     set argv = vec::push::str(argv "build")
@@ -115,14 +116,14 @@ load! /src/deps
     set argv = vec::push::str(argv artifact)
     set argv = vec::push::str(argv "--output")
     set argv = vec::push::str(argv out_path)
-    
+
     set compiler = use! util::compiler::cmd()
     set out = use! proc::run::output(compiler ["build" "--artifact" artifact "--output" out_path "src/lib.mire"])
-    if use proc::run::last::exit() != 0 {
+    if rt_proc_last_exit() != 0 {
         use dasu("  [FAIL] " + name + ": " + artifact + " build failed")
         return false
     }
-    
+
     use dasu("  [OK]   " + name + " -> " + out_path)
     return true
 }
@@ -139,7 +140,7 @@ pub fn artifact::type::to::compiler: (at :ArtifactType) :str {
 // Create a distribution package with all artifactspub fn create_distribution: (name :str, version :str, artifacts :vec[ArtifactType]) :str {
     set dist_dir = "dist/" + name + "-" + version
     use! util::mkdir::p(dist_dir)
-    
+
     set i = 0 :i64 mut
     while i < vec::len(artifacts) {
         set at = vec::get(artifacts i)
@@ -156,13 +157,13 @@ pub fn artifact::type::to::compiler: (at :ArtifactType) :str {
         }
         set i += 1
     }
-    
+
 // Copy headers if present    set include_dir = "include"
     if fs::exists(include_dir) {
         use! util::mkdir::p(dist_dir + "/include")
         use proc::run::output("cp -r" [include_dir "/*" dist_dir + "/include/"])
     }
-    
+
 // Create package manifest    set manifest = dist_dir + "/MANIFEST"
     set content = "name = \"" + name + "\"\nversion = \"" + version + "\"\n"
     set content = content + "artifacts = [\n"
@@ -174,7 +175,7 @@ pub fn artifact::type::to::compiler: (at :ArtifactType) :str {
     }
     set content = content + "]\n"
     use fs::write(manifest content)
-    
+
     return dist_dir
 }
 
@@ -193,7 +194,7 @@ pub fn artifact::type::to::string: (at :ArtifactType) :str {
     set includedir = prefix + "/include"
     use! util::mkdir::p(libdir)
     use! util::mkdir::p(includedir)
-    
+
 // Install libraries    set lib_files = use! util::list::text(dist_dir)
     if lib_files != "" {
         set files = strings::split(lib_files "\n")
@@ -210,17 +211,17 @@ pub fn artifact::type::to::string: (at :ArtifactType) :str {
             set i += 1
         }
     }
-    
+
 // Install headers    set inc_src = dist_dir + "/include"
     if fs::exists(inc_src) {
         use proc::run::output("cp -r" [inc_src "/*" prefix + "/include/"])
         use dasu("  [INSTALL] headers -> " + prefix + "/include")
     }
-    
+
 // Update ldconfig if on Linux    if !use! util::is_macos() {
         use proc::run::output("ldconfig" [libdir])
     }
-    
+
     return true
 }
 
@@ -231,13 +232,13 @@ pub fn artifact::type::to::string: (at :ArtifactType) :str {
     set source = "auto" :str mut
     set version = "" :str mut
     set name = "" :str mut
-    
+
 // Split by : for source    set colon = strings::index(spec ":")
     if colon >= 0 {
         set source = strings::substr(spec colon + 1 9999)
         set spec_copy = strings::substr(spec 0 colon)
     }
-    
+
 // Split by @ for version    set at = strings::index(spec_copy "@")
     if at >= 0 {
         set version = strings::substr(spec_copy at + 1 9999)
@@ -245,7 +246,7 @@ pub fn artifact::type::to::string: (at :ArtifactType) :str {
     } else {
         set name = spec_copy
     }
-    
+
     return DependencySpec { name: name, version: version, source: source }
 }
 
@@ -256,7 +257,7 @@ pub struct DependencySpec {
 
 // Resolve dependency based on source preferencepub fn resolve_dependency: (spec :DependencySpec) :bool {
     use dasu("  [RESOLVE] " + spec.name + (if spec.version != "" { "@" + spec.version } else { "" }) + " [" + spec.source + "]")
-    
+
     if spec.source == "src" || spec.source == "source" {
 // Force source build - clone and build from source        use dasu("  [SRC]   " + spec.name + ": building from source")
         return use! deps::resolve_from_source(spec.name, spec.version)

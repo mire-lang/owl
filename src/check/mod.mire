@@ -3,10 +3,12 @@ module check
 load mire::vec
 load! /src/util
 load kioto::proc
+load kioto::time
 load! /src/deps
 load kioto::proc
 load! /src/lockfile
 load! /src/cache
+load! /src/_externs
 
 /! Regenerate owl.toml with defaults for specified fields !/
 pub fn regenerate: (fields :str) {
@@ -32,11 +34,12 @@ pub fn regenerate: (fields :str) {
         set t = use! util::toml::get("owl.toml" "paths" "tests") :str mut
         if t == "" && use! util::contains(fields "tests") { set t = "tests" }
         set out = use! util::toml::get("owl.toml" "paths" "output") :str mut
-        if out == "" && use! util::contains(fields "output") { set out = "bin" }
+        if (out == "" && use! util::contains(fields "output")) { set out = "bin" }
         set cache = use! util::toml::get("owl.toml" "paths" "cache") :str mut
-        if cache == "" && use! util::contains(fields "cache") { set cache = "bin/.cache" }
+        if (cache == "" && use! util::contains(fields "cache")) { set cache = "bin/.cache" }
 
-        use fs::write("owl.toml" "[project]\nname = \"" + n + "\"\nversion = \"" + v + "\"\ndescription = \"" + d + "\"\nentry = \"" + e + "\"\n\n[build]\ncompiler = \"" + comp + "\"\nprofile = \"" + p + "\"\nopt-level = " + o + "\n\n[paths]\nsources = \"" + src + "\"\ntests = \"" + t + "\"\noutput = \"" + out + "\"\ncache = \"" + cache + "\"\n\n[dependencies]\n")
+        set new_toml = "[project]\nname = \"" + n + "\"\nversion = \"" + v + "\"\ndescription = \"" + d + "\"\nentry = \"" + e + "\"\n\n[build]\ncompiler = \"" + comp + "\"\nprofile = \"" + p + "\"\nopt-level = " + o + "\n\n[paths]\nsources = \"" + src + "\"\ntests = \"" + t + "\"\noutput = \"" + out + "\"\ncache = \"" + cache + "\"\n\n[dependencies]\n"
+        use fs::write("owl.toml" new_toml)
         use dasu("  [FIX]  owl.toml: regenerated with defaults for: " + fields)
     }
 }
@@ -166,7 +169,7 @@ pub fn checkup: (args :&vec[str]) {
                 } else {
                     set fx_content = fs::read(fx_cached)
                     set fx_manifest = use! util::toml::get::from::string(fx_content "lock" "manifest-sha256")
-                    if fx_manifest != "" && fx_manifest == fx_sha {
+                    if (fx_manifest != "" && fx_manifest == fx_sha) {
                         use fs::write("owl.lock" fx_content)
                         use dasu("  [OK]   lockfile restored from bin/.owl cache")
                     } else {
@@ -484,7 +487,7 @@ pub fn checkup::one::dep: (pkg :str) :bool {
 /! Validate load statements resolve !/
 pub fn checkup::loads: () :bool {
     set ok = true :bool mut
-    set scanned = use! util::scan::load::packages()
+    set scanned = use! util::gather::pkgs()
 
     if scanned == "" {
         use dasu("  [OK]   loads: no load statements found in source files")
@@ -685,7 +688,7 @@ pub fn checkup::fix::deps: () {
                                     set before = strings::substr(c 0 dep_pos)
                                     set after = strings::substr(c dep_pos + line_end 9999)
                                     set new_c = before + new_line + after
-                                    use fs::write("owl.toml" new_c)
+                                     use fs::write("owl.toml" new_c)
                                     use dasu("  [FIX]  deps/" + pkg + ": path " + old_path + " -> " + new_path)
                                     set fixed += 1
                                 }
@@ -832,7 +835,7 @@ pub fn loads: () {
 
     set lib_dir = use! util::owl::home::libs()
     set lib_display = use! util::owl::home::libs::display()
-    set scanned = use! util::scan::load::packages()
+    set scanned = use! util::gather::pkgs()
     if scanned == "" {
         use dasu("  [OK]   no load statements found in source files")
         return
@@ -925,6 +928,19 @@ pub fn run::tests: (args :&vec[str]) {
         return
     }
 
+    /! Determine profile from args or config !/
+    set profile = use! util::config::required("build" "profile") :str mut
+    if use! args::flag::has(args "--release") || use! args::flag::has(args "-r") {
+        set profile = "release"
+    }
+    if use! args::flag::has(args "--debug") || use! args::flag::has(args "-d") {
+        set profile = "debug"
+    }
+
+    use dasu("")
+    use dasu("  building and running tests")
+    use dasu("  Building " + profile)
+
     /! Generate test configuration (same as build does for tests). The
         normalized file always lives under [paths].cache; deriving the path
         here keeps it independent of the value returned by the writer. !/
@@ -933,7 +949,7 @@ pub fn run::tests: (args :&vec[str]) {
 
     /! Run the compiler's test command with proper flags !/
     set compiler = use! util::compiler::cmd()
-    set lib_dir = use! deps::compiler::lib::dirs()
+    set lib_dir = use! deps::compiler::libs::dirs()
 
     set argv = [] :vec[str] mut
     set argv = vec::push::str(argv "test")
@@ -950,7 +966,9 @@ pub fn run::tests: (args :&vec[str]) {
     while i < vec::len(args) {
         set a = vec::get::str(args i)
         if use! util::startswith(a "-") {
-            if a == "--target" || a == "--runtime" {
+            if a == "--verbose" || a == "-v" {
+                // verbose handled by owl; do not forward to mire
+            } elif a == "--target" || a == "--runtime" {
                 set i += 1
             } else {
                 set argv = vec::push::str(argv strings::copy(a))
@@ -965,10 +983,20 @@ pub fn run::tests: (args :&vec[str]) {
         set i += 1
     }
 
+    /! Time the test run !/
+    set start_ms = time::now::ms() :i64 mut
+
     /! Run the compiler's test command !/
     set out = use! proc::run::output(compiler argv)
-    use dasu(out)
-    if use proc::run::last::exit() != 0 {
+    set verbose = use! args::flag::has(args "--verbose") || use! args::flag::has(args "-v")
+    if verbose || rt_proc_last_exit() != 0 { use dasu(out) }
+
+    set end_ms = time::now::ms() :i64 mut
+    set elapsed = end_ms - start_ms
+    use dasu("")
+    use dasu("  tests completed in " + use! util::i64::to::string(elapsed) + " ms")
+
+    if rt_proc_last_exit() != 0 {
         exit(1)
     }
 }

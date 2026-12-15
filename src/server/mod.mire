@@ -6,6 +6,7 @@ load mire::str
 load! /src/util
 load! /src/build
 load kioto::proc
+load! /src/_externs
 
 // Default server port (can be configured via owl.toml or env var)
 pub fn default::port: () :i64 {
@@ -68,7 +69,7 @@ pub fn run: (args :vec[str]) :str {
             set argv = vec::push::str(argv "x86_64-unknown-linux-gnu")
             set out = use! util::run::compiler(argv)
             use dasu(out)
-            if use proc::run::last::exit() == 0 {
+            if rt_proc_last_exit() == 0 {
                 set bin = use! util::config::required("paths" "output") + "/release/" + input_file
                 set bin_name = use! util::replace(bin ".mire" "")
                 use dasu("Running: " + bin_name)

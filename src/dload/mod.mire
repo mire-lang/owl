@@ -85,7 +85,7 @@ pub fn dependency: (args :&vec[str]) {
                     set proceed = false
                 }
 
-                if proceed {
+                if (proceed) {
                     set backup_name = "owl.toml.backup"
                     use fs::write(backup_name c)
 
@@ -94,13 +94,13 @@ pub fn dependency: (args :&vec[str]) {
                     set rem = len(c) - insert_pos
                     set after = strings::substr(c insert_pos rem)
 
-                    if has_path {
-                        if path_val == "" {
+                    if (has_path) {
+                        if (path_val == "") {
                             use dasu("error: --path requires a value")
                             set proceed = false
                         }
 
-                        if proceed {
+                        if (proceed) {
                             set dep_line = name_arg + " = { path = \"" + path_val + "\" }"
                             set new_c = before + "\n" + dep_line + after
                             use fs::write("owl.toml" new_c)
@@ -118,9 +118,9 @@ pub fn dependency: (args :&vec[str]) {
                             set proceed = false
                         }
 
-                        if proceed {
+                        if (proceed) {
                             set version = use! util::toml::get(mp "project" "version") :str mut
-                            if version == "" { set version = "0.1.0" }
+                            if (version == "") { set version = "0.1.0" }
                             set real_path = owl_libs + "/" + name_arg
                             set dep_line = name_arg + " = { path = \"" + real_path + "\", version = \"" + version + "\" }"
                             set new_c = before + "\n" + dep_line + after

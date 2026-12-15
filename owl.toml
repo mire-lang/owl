@@ -69,7 +69,7 @@ externs = [
   "_exit", "exit", "fdopendir", "fork", "free", "freeaddrinfo", "getaddrinfo",
   "getcwd", "getenv", "geteuid", "getpid", "getrandom", "isatty", "kill",
   "listen", "lseek", "malloc", "memcpy", "memset", "mkdir", "mmap", "munmap",
-  "nanosleep", "open", "openat", "opendir", "pipe", "poll", "pthread_join",
+  "nanosleep", "open", "openat", "opendir", "pipe", "poll",   "pthread_create", "pthread_join",
   "read", "readdir", "realloc", "realpath", "recv", "recvfrom", "rename",
   "rmdir", "send", "sendto", "setsockopt", "socket", "unlink", "unlinkat",
   "waitpid", "write",

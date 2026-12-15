@@ -282,20 +282,20 @@ pub fn remove: (args :&vec[str]) {
     use dasu(sc(sc("  [OK]    registry '" name) "' removed"))
 }
 
-pub fn find::package: (name :&str version :&str) :str {
+pub fn locate::package: (name :&str version :&str) :str {
     set entries_str = use! util::list::text(use! registry::home())
     set entries = strings::split(entries_str "\n")
     set i = 0 :i64 mut
-    while i < vec::len(entries) {
+    while (i < vec::len(entries)) {
         set reg = use! util::trim(entries at i)
-        if len(reg) > 0 {
+        if (len(reg) > 0) {
             set idx = sc(sc(strings::copy(use! registry::home()) "/") reg) "/index.toml"
-            if fs::exists(idx) {
+            if (fs::exists(idx)) {
                 set content = fs::read(idx)
                 set search = sc(sc("name = \"" name) "\"")
-                if strings::contains(content search) {
+                if (strings::contains(content search)) {
                     set ver_search = sc(sc("version = \"" version) "\"")
-                    if strings::contains(content ver_search) {
+                    if (strings::contains(content ver_search)) {
                         return content
                     }
                 }

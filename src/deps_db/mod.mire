@@ -10,9 +10,9 @@ load kioto::fs
    Stores package definitions with per-distro package names, checksums,
    and security metadata. Modeled after AUR PKGBUILD but stored as TOML
    for simplicity and portability across Mire installations.
-   
+
    Database file: ~/.owl/deps_db/packages.toml
-   
+
    Format:
    [[package]]
    name = "sqlite3"
@@ -20,11 +20,11 @@ load kioto::fs
    description = "SQLite database library"
    homepage = "https://sqlite.org"
    repo = "https://github.com/sqlite/sqlite"
-   
+
    [package.checksums]
    sha256 = "abc123..."
    pgp_signature = "sig..."
-   
+
    [package.distros]
    arch = { package = "sqlite", repo = "extra" }
    debian = { package = "libsqlite3-dev", repo = "main" }
@@ -32,7 +32,7 @@ load kioto::fs
    fedora = { package = "sqlite-devel", repo = "updates" }
    alpine = { package = "sqlite-dev", repo = "community" }
    opensuse = { package = "libsqlite3-devel", repo = "oss" }
-   
+
    [package.build]
    depends_on = ["readline", "zlib"]
    build_cmd = "./configure && make && make install"
@@ -110,12 +110,12 @@ pub fn add: (name :&str version :&str repo :&str description :&str) :bool {
     if !fs::exists(f) {
         use! deps_db::init()
     }
-    
+
     set home = env::var("HOME")
     set distro = use! os::detect::id()
     set fam = use! os::detect::family()
     set pm = use! os::package::manager()
-    
+
     set entry = "" :str mut
     set entry = entry + "[[packages]]\n"
     set entry = entry + "name = \"" + name + "\"\n"
@@ -127,7 +127,7 @@ pub fn add: (name :&str version :&str repo :&str description :&str) :bool {
     set entry = entry + "package::manager = \"" + pm + "\"\n"
     set entry = entry + "added = \"" + use! util::i64::to::string(time::now::ns()) + "\"\n"
     set entry = entry + "\n"
-    
+
     set content = fs::read(f)
     set new_content = content + entry
     use! util::write::file(f new_content)

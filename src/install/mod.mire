@@ -18,7 +18,7 @@ pub fn run: (has_l :bool has_t :bool no_verify :bool force :bool target_val :str
     set ec = 0 :u8 mut
     use! util::mkdir::p(use! util::cfg::home())
     if has_lock {
-        if use! lockfile::in::sync() {
+        if use! lockfile::verify::sync() {
             /! use! lockfile::all() !/
         } else {
             use dasu("  owl.lock does not match owl.toml")
@@ -265,7 +265,7 @@ pub fn package: (name :str version :str no_verify :bool force :bool) :u8 {
     set p_sha256 = strings::copy(use! util::list::get(f 10))
     set p_sha512 = strings::copy(use! util::list::get(f 11))
 
-    set ver_dir = use! util::owl::home::lib::versioned(p_name p_ver)
+    set ver_dir = use! util::owl::home::libs::versioned(p_name p_ver)
     if fs::exists(ver_dir) && !force {
         use dasu("  already installed " + p_name + " v" + p_ver + " (use --force to reinstall)")
         return 0 :u8
@@ -397,7 +397,7 @@ pub fn package: (name :str version :str no_verify :bool force :bool) :u8 {
     }
 
     use! util::perm::make::readonly(ver_dir)
-    set active_link = use! util::owl::home::lib::active(p_name)
+    set active_link = use! util::owl::home::libs::active(p_name)
     if fs::exists(active_link) { fs::remove(active_link) }
     set ln_args = [] :vec[str] mut
     set ln_args = vec::push::str(ln_args "-sf")
@@ -410,7 +410,7 @@ pub fn package: (name :str version :str no_verify :bool force :bool) :u8 {
 }
 
 pub fn clone: (name :str version :str repo :str ref_val :str commit_val :str) :u8 {
-    set ver_dir = use! util::owl::home::lib::versioned(name version)
+    set ver_dir = use! util::owl::home::libs::versioned(name version)
     set ver_dir_copy = strings::copy(ver_dir)
     use! util::rm::RF(ver_dir_copy)
     use! util::mkdir::p(use! util::owl::home::libs())
@@ -436,7 +436,7 @@ pub fn clone: (name :str version :str repo :str ref_val :str commit_val :str) :u
     set git_args = vec::push::str(git_args strings::copy(clone_url))
     set git_args = vec::push::str(git_args strings::copy(ver_dir_copy))
     use proc::run::output("git" git_args)
-    if use proc::run::last::exit() != 0 {
+    if rt_proc_last_exit() != 0 {
         use! util::rm::RF(ver_dir_copy)
         use dasu("  error: git clone failed")
         return 1 :u8
@@ -469,7 +469,7 @@ pub fn clone: (name :str version :str repo :str ref_val :str commit_val :str) :u
     }
 
     use! util::perm::make::readonly(ver_dir_copy)
-    set active_link = use! util::owl::home::lib::active(name)
+    set active_link = use! util::owl::home::libs::active(name)
     if fs::exists(active_link) { fs::remove(active_link) }
     set link_target = name + "@" + version
     set ln_args = [] :vec[str] mut
@@ -542,7 +542,7 @@ pub fn run::simple: (args :&vec[str]) :u8 {
     set name = "" :str mut
     set ver = "" :str mut
     set has_lock = false :bool mut
-    
+
     set n = use! vec::len(args)
     // `args` is the raw process argv: index 0 is the executable and index 1 is
     // the subcommand ("install"). Positional package names start at index 2.
@@ -550,37 +550,37 @@ pub fn run::simple: (args :&vec[str]) :u8 {
     while i < n {
         set a = use! vec::get::str(args i)
         set matched = false :bool mut
-        if a == "-l" || a == "--lock" { 
+        if a == "-l" || a == "--lock" {
             set has_lock = true
-            set matched = true 
+            set matched = true
         }
-        if !matched && (a == "-l" || a == "--list") { 
+        if !matched && (a == "-l" || a == "--list") {
             set has_l = true
-            set matched = true 
+            set matched = true
         }
-        if !matched && (a == "-t" || a == "--target") { 
+        if !matched && (a == "-t" || a == "--target") {
             set i += 1
             if i < n { set target_val = use! vec::get::str(args i) }
-            set matched = true 
+            set matched = true
         }
-        if !matched && a == "--no-verify" { 
+        if !matched && a == "--no-verify" {
             set no_verify = true
-            set matched = true 
+            set matched = true
         }
-        if !matched && (a == "-f" || a == "--force") { 
+        if !matched && (a == "-f" || a == "--force") {
             set force = true
-            set matched = true 
+            set matched = true
         }
-        if !matched && (a == "-y" || a == "--yes") { 
+        if !matched && (a == "-y" || a == "--yes") {
             set yes = true
-            set matched = true 
+            set matched = true
         }
-        if !matched && !use! util::startswith(a "-") { 
+        if !matched && !use! util::startswith(a "-") {
             if name == "" { set name = a } else { if ver == "" { set ver = a } }
-            set matched = true 
+            set matched = true
         }
         set i += 1
     }
-    
+
     return use! install::run(has_l has_t no_verify force target_val yes name ver has_lock)
 }

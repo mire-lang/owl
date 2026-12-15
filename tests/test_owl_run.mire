@@ -25,7 +25,7 @@ pub fn owl_run_executes_project: () :bool {
     use fs::write(toml_path toml_content)
 
     set main_path = strings::concat(proj_dir "/src/main.mire")
-    set main_content = "pub fn main: () {\n  use dasu(\"Hello from testrun\")\n}\n"
+    set main_content = "load mire::vec\nload mire::pal::env\npub fn main: () {\n  use dasu(\"Hello from testrun\")\n  set args = mire::pal::env::args()\n  if vec::len(args) > 1 {\n    use dasu(vec::get::str(args 1))\n  }\n}\n"
     use fs::write(main_path main_content)
 
     set sh = [] :vec[str] mut
@@ -33,7 +33,7 @@ pub fn owl_run_executes_project: () :bool {
     set owl_bin = env::var("OWL_BIN") :str mut
     if owl_bin == "" { set owl_bin = "../../../bin/debug/main" }
     set command = strings::concat(strings::concat(strings::concat("cd " proj_dir) " && ") owl_bin)
-    set sh = vec::push::str(sh strings::concat(command " run 2>&1"))
+    set sh = vec::push::str(sh strings::concat(command " run -- owl-forwarded 2>&1"))
     set run_out = proc::run::output("sh" sh)
     set run_exit_code = proc::run.last::exit()
     use dasu("RUN_EXIT=" + use! util::i64::to::string(run_exit_code))
@@ -45,6 +45,7 @@ pub fn owl_run_executes_project: () :bool {
     use proc::run::output("rm" rm)
 
     if !strings::contains(run_out "Hello from testrun") { return false }
+    if !strings::contains(run_out "owl-forwarded") { return false }
     if run_exit_code != 0 { return false }
     return true
 }

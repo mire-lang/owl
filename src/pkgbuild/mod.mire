@@ -11,7 +11,7 @@ load kioto::proc
    Modeled after Arch Linux AUR PKGBUILD, with security policies
    for checksum verification, PGP signature verification, and
    IEEE-compliant secure installation.
-   
+
    Package format (TOML):
    [[pkgbuild]]
    name = "sqlite3"
@@ -21,25 +21,25 @@ load kioto::proc
    arch = "x86_64"
    url = "https://sqlite.org"
    license = "Public Domain"
-   
+
    [pkgbuild.source]
    url = "https://sqlite.org/2024/sqlite-amalgamation-3450000.zip"
    sha256 = "abc123def456..."
    pgp_key = "0x1234567890ABCDEF"
    pgp_sig = "signature.asc"
-   
+
    [pkgbuild.security]
    verify::checksum = true
    verify_signature = true
    require_ssl = true
    allow_unsigned = false
-   
+
    [pkgbuild.build]
    depends_on = ["readline", "zlib"]
    build_cmd = "./configure && make"
    install_cmd = "make install"
    configure_flags = ["--enable-fts5"]
-   
+
    [pkgbuild.distros]
    arch = { package = "sqlite", repo = "extra" }
    debian = { package = "libsqlite3-dev", repo = "main" }
@@ -124,11 +124,11 @@ pub fn add: (name :&str version :&str url :&str sha256 :&str desc :&str) :bool {
     if !fs::exists(f) {
         use! pkgbuild::init()
     }
-    
+
     set home = env::var("HOME")
     set distro = use! os::detect::id()
     set fam = use! os::detect::family()
-    
+
     set entry = "" :str mut
     set entry = entry + "[[pkgbuild]]\n"
     set entry = entry + "name = \"" + name + "\"\n"
@@ -154,7 +154,7 @@ pub fn add: (name :&str version :&str url :&str sha256 :&str desc :&str) :bool {
     set entry = entry + "cve_check = true\n"
     set entry = entry + "signature_required = true\n"
     set entry = entry + "\n"
-    
+
     set content = fs::read(f)
     set new_content = content + entry
     use! util::write::file(f new_content)

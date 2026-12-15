@@ -121,16 +121,17 @@ pub fn toml::get::from::string: (content :str section :str key :str) :str {
     counted: an odd number means the hash is inside a string. !/
 fn toml_line_without_comment: (line :&str) :str {
     set hash = strings::index(line "#")
-    if hash < 0 { return strings::copy(line) }
-    set before = strings::substr(line 0 hash)
+    if (hash < 0) { return strings::copy(line) }
+    set prefix = strings::substr(line 0 hash)
     set quotes = 0 :i64 mut
     set q = 0 :i64 mut
-    while q < strings::len(before) {
-        if strings::char::at(before q) == 34 { set quotes += 1 }
+    while (q < strings::len(prefix)) {
+        set ch = strings::substr(prefix q 1)
+        if (ch == "\"") { set quotes += 1 }
         set q += 1
     }
-    if quotes % 2 == 1 { return strings::copy(line) }
-    return strings::copy(before)
+    if (quotes % 2 == 1) { return strings::copy(line) }
+    return strings::copy(prefix)
 }
 
 /! Reads a TOML array of strings (`key = ["a", "b"]`) from `[section]`.
@@ -223,11 +224,11 @@ pub fn dependency::security::array: (manifest :str, key :str) :str {
     return use! util::toml::array::literal(values)
 }
 
-/!  
+/!
     Inserts or replaces `key = "value"` inside `[section]` of a TOML file,
     creating the section (and the file) when needed. Section names that are not
     valid TOML bare keys (e.g. `owl@lock`) are written quoted. Returns true on
-    write. 
+    write.
 !/
 pub fn toml::set: (file :str section :str key :str value :str) :bool {
     set content = "" :str mut
@@ -347,7 +348,18 @@ pub fn write: (name :str version :str path :str sha :str registry :str verified 
 }
 
 pub fn rm::RF: (path :&str) {
-    if fs::exists(path) { fs::remove::all(path) }
+    if !fs::exists(path) { return }
+    if fs::is::file(path) { fs::remove(path)
+        return
+    }
+    set entries = use! util::list::dir(path)
+    set i = 0 :i64 mut
+    while i < vec::len(entries) {
+        set entry = strings::concat(strings::concat(path "/") use! util::list::get(entries i))
+        use! util::rm::RF(entry)
+        set i += 1
+    }
+    fs::dir::remove(path)
 }
 
 /! Directory entries, "." and ".." omitted. Kioto's fs::list cannot be used
@@ -537,10 +549,6 @@ pub fn owl::home::libs::index: () :str {
     return use! util::owl::home::cfg() + "/libs.json"
 }
 
-pub fn owl::home::lib: () :str {
-    return use! util::owl::home::libs()
-}
-
 pub fn owl::home::libs: () :str {
     return use! util::owl::home() + "/libs"
 }
@@ -566,21 +574,21 @@ pub fn expand::home: (path :&str) :str {
 pub fn basename: (path :&str) :str {
     set trimmed = strings::trim(path)
     set len_v = strings::len(trimmed) :i64 mut
-    if len_v == 0 { return "" }
-    if strings::char::at(trimmed len_v - 1) == 47 {
+    if (len_v == 0) { return "" }
+    if (strings::substr(trimmed len_v - 1 1) == "/") {
         set len_v = len_v - 1
-        if len_v == 0 { return "" }
+        if (len_v == 0) { return "" }
     }
     set slash = -1 :i64 mut
     set i = len_v - 1 :i64 mut
-    while i >= 0 {
-        if strings::char::at(trimmed i) == 47 {
+    while (i >= 0) {
+        if (strings::substr(trimmed i 1) == "/") {
             set slash = i
             break
         }
         set i -= 1
     }
-    if slash < 0 { return strings::substr(trimmed 0 len_v) }
+    if (slash < 0) { return strings::substr(trimmed 0 len_v) }
     return strings::substr(trimmed slash + 1 len_v - slash - 1)
 }
 
@@ -604,11 +612,11 @@ pub fn owl::home::cache::project: (name :str) :str {
     return use! util::owl::home() + "/cache/project/" + name
 }
 
-pub fn owl::home::lib::versioned: (name :str, ver :str) :str {
+pub fn owl::home::libs::versioned: (name :str, ver :str) :str {
     return use! util::owl::home::libs() + "/" + name + "@" + ver
 }
 
-pub fn owl::home::lib::active: (name :str) :str {
+pub fn owl::home::libs::active: (name :str) :str {
     return use! util::owl::home::libs() + "/" + name
 }
 
@@ -754,10 +762,20 @@ pub fn compiler::cmd: () :str {
    passes only the compiler arguments. !/
 pub fn run::compiler: (args :vec[str]) :str {
     set mire = use! util::compiler::cmd()
+    // Filter out --verbose/-v; owl handles verbosity, mire rejects unknown flags.
+    set filtered = [] :vec[str] mut
+    set fi = 0 :i64 mut
+    while fi < vec::len(args) {
+        set a = vec::get::str(args fi)
+        if a != "--verbose" && a != "-v" {
+            set filtered = vec::push::str(filtered a)
+        }
+        set fi += 1
+    }
     // Compiler diagnostics are commonly written to stderr. Merge both output
     // streams so a failed build never looks like a successful silent build.
-    set output = rt_proc_capture_argv2(mire args "" 1) :str mut
-    set exit_code = use proc::run::last::exit() :i64 mut
+    set output = rt_proc_capture_argv2(mire filtered "" 1) :str mut
+    set exit_code = rt_proc_last_exit() :i64 mut
     if exit_code != 0 {
         use dasu("Error: compiler '" + mire + "' exited with status " + use! util::i64::to::string(exit_code))
     }
@@ -828,8 +846,9 @@ pub fn write::mire::config: (path :str entry :str profile :str opt :str artifact
         set tmp_dir = use! util::ensure::tmp::dir() :str mut
         if tmp_dir != "" {
             set debug_path = strings::concat(tmp_dir "/mire_write_mire_config_called.txt")
-        use fs::write(debug_path "write::mire::config called with path=[" + path + "]\n")
-    }
+            set debug_msg = "write::mire::config called with path=[" + path + "]\n"
+            use fs::write(debug_path debug_msg)
+        }
     use! util::mkdir::p(strings::copy(fs::path::dir(path)))
 
     set proj_name = use! util::toml::get("owl.toml" "project" "name") :str mut
@@ -1052,7 +1071,8 @@ pub fn write::mire::config: (path :str entry :str profile :str opt :str artifact
     set tmp_dir = use! util::ensure::tmp::dir() :str mut
     if tmp_dir != "" {
         set debug_path = strings::concat(tmp_dir "/write_mire_config_result.txt")
-        use fs::write(debug_path "write::mire::config: path=[" + path + "] exists=[" + (if fs::exists(path) { "true" } else { "false" }) + "] config_len=[" + use! util::i64::to::string(config_len) + "]\n")
+        set debug_msg = "write::mire::config: path=[" + path + "] exists=[" + (if fs::exists(path) { "true" } else { "false" }) + "] config_len=[" + use! util::i64::to::string(config_len) + "]\n"
+            use fs::write(debug_path debug_msg)
     }
     return fs::exists(path)
 }
@@ -1094,7 +1114,7 @@ pub fn substr::i64: (s :&str, start :i64, length :i64) :i64 { return use! util::
    temp files). Returns "" on any failure. !/
 pub fn sha256sum::hex: (path :&str) :str {
     if !fs::exists(path) { return "" }
-    return use! hash::file::sha256(path)
+    return use! hash::sha256(path)
 }
 
 /! Returns the lowercase-hex SHA-512 of a file. The registry may publish
@@ -1102,7 +1122,7 @@ pub fn sha256sum::hex: (path :&str) :str {
    never trusts a hash copied from publish.toml. !/
 pub fn sha512sum::hex: (path :&str) :str {
     if !fs::exists(path) { return "" }
-    return use! hash::file::sha512(path)
+    return use! hash::sha512(path)
 }
 
 /! Returns true if any .mire under the sources directory or tests/ contains a
@@ -1126,7 +1146,7 @@ fn contains_load_tree: (path :&str pattern :&str) :bool {
     return false
 }
 
-pub fn grep::load: (dep :str) :bool {
+pub fn load_dep_exists: (dep :str) :bool {
     set pattern = "load " + dep
     set sources = use! util::toml::get("owl.toml" "paths" "sources") :str mut
     if sources == "" { set sources = "src" }
@@ -1189,7 +1209,7 @@ fn scan_load_tree: (path :&str, result :str) :str {
     return output
 }
 
-pub fn scan::load::packages: () :str {
+pub fn gather::pkgs: () :str {
     set sources = use! util::toml::get("owl.toml" "paths" "sources") :str mut
     if sources == "" { set sources = "src" }
     set result = scan_load_tree(sources "")
@@ -1224,9 +1244,9 @@ pub fn extract::archive: (archive_path :&str, dest_dir :&str) :i64 {
     set archive_path = strings::copy(archive_path)
     set dest_dir = strings::copy(dest_dir)
     set archive_lower = strings::lower(archive_path)
-    
+
     set cmd_parts = [] :vec[str] mut
-    
+
     if use! strings::ends::with(archive_lower ".tar.gz") || use! strings::ends::with(archive_lower ".tgz") {
         set cmd_parts = vec::push::str(cmd_parts "tar")
         set cmd_parts = vec::push::str(cmd_parts "-xzf")
@@ -1269,8 +1289,8 @@ pub fn extract::archive: (archive_path :&str, dest_dir :&str) :i64 {
             }
         }
     }
-    
+
     set result = proc::run::output(cmd_parts at 0 cmd_parts)
-    set exit_code = proc::run::last::exit()
+    set exit_code = rt_proc_last_exit()
     return exit_code
 }

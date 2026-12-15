@@ -186,7 +186,7 @@ pub fn create::tar::lzma: (out_name :&str files :&vec[str] manifest :&str) :bool
     /! Write manifest to a temp file !/
     set manifest_path = ".owl_export_manifest.toml"
     use! fs::write(manifest_path manifest)
-    if !use! fs::exists(manifest_path) { return false }
+    if (!use! fs::exists(manifest_path)) { return false }
 
     set all_files = [] :vec[str] mut
     /! Add manifest first !/
