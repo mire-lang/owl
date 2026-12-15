@@ -7,64 +7,66 @@ load! /src/protocol/wire
 // Version-one CompileReq and CompileResp payloads from the frozen schema.
 // These codecs operate on protobuf payloads only; Transport adds framing.
 
+// The decoded messages are the result of a public function, so their fields
+// are public too: a caller that decodes a message has to be able to read it.
 pub struct DecodedCompileResponse {
-    valid :bool,
-    request_id :str,
-    status :i64,
-    output_path :str,
-    errors :vec[str],
-    warnings :vec[str]
+    pub valid :bool,
+    pub request_id :str,
+    pub status :i64,
+    pub output_path :str,
+    pub errors :vec[str],
+    pub warnings :vec[str]
 }
 
 pub struct DecodedLoadPolicy {
-    valid :bool,
-    project_root :str,
-    descend_only :bool,
-    reject_symlink_escape :bool
+    pub valid :bool,
+    pub project_root :str,
+    pub descend_only :bool,
+    pub reject_symlink_escape :bool
 }
 
 pub struct DecodedSourceEntry {
-    valid :bool,
-    source_id :str,
-    path :str,
-    sha256 :str,
-    size :i64,
-    flags :i64
+    pub valid :bool,
+    pub source_id :str,
+    pub path :str,
+    pub sha256 :str,
+    pub size :i64,
+    pub flags :i64
 }
 
 pub struct DecodedCArtifact {
-    valid :bool,
-    path :str,
-    sha256 :str,
-    artifact_kind :str,
-    symbol :str
+    pub valid :bool,
+    pub path :str,
+    pub sha256 :str,
+    pub artifact_kind :str,
+    pub symbol :str
 }
 
 pub struct DecodedSecurityPolicy {
-    valid :bool,
-    mode :str,
-    externs :vec[str],
-    external_libraries :vec[str],
-    macros :vec[str],
-    allowed_builtins :vec[str],
-    allow_unsafe :bool,
-    allow_assembly :bool
+    pub valid :bool,
+    pub mode :str,
+    pub externs :vec[str],
+    pub external_libraries :vec[str],
+    pub macros :vec[str],
+    pub allowed_builtins :vec[str],
+    pub allow_unsafe :bool,
+    pub allow_assembly :bool
 }
 
 pub struct DecodedCompileRequest {
-    valid :bool,
-    protocol_version :i64,
-    request_id :str,
-    entry :str,
-    load_policy_payload :str,
-    manifest_entries :vec[str],
-    c_artifacts :vec[str],
-    security_policy_payload :str,
-    flags :vec[str],
-    artifact :str,
-    target :str,
-    cache_directory :str,
-    output_directory :str
+    pub valid :bool,
+    pub protocol_version :i64,
+    pub request_id :str,
+    pub entry :str,
+    pub load_policy_payload :str,
+    pub manifest_entries :vec[str],
+    pub c_artifacts :vec[str],
+    pub security_policy_payload :str,
+    pub flags :vec[str],
+    pub artifact :str,
+    pub target :str,
+    pub cache_directory :str,
+    pub output_directory :str
 }
 
 pub fn utf8::are::valid: (values :&vec[str]) :bool {

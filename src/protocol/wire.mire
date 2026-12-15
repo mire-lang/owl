@@ -39,7 +39,9 @@ pub fn decode::varint::value: (input :&str, start_offset :i64) :i64 {
     set offset = start_offset mut
     set byte_count = 0 mut
     while byte_count < 10 && offset < strings::len(input) {
-        set byte = strings::substr(input offset 1)
+        // The byte at the offset, as a number. A slice of one character would
+        // be a string, and the arithmetic of the varint needs the number.
+        set byte = strings::char::at(input offset)
         // The public Mire integer type is signed i64. Values using bit 63 or
         // above cannot be represented and must not wrap into a negative value.
         if byte_count == 9 && (byte & 127) != 0 { return -1 }
@@ -57,7 +59,9 @@ pub fn decode::varint::next::offset: (input :&str, start_offset :i64) :i64 {
     set offset = start_offset mut
     set byte_count = 0 mut
     while byte_count < 10 && offset < strings::len(input) {
-        set byte = strings::substr(input offset 1)
+        // The byte at the offset, as a number. A slice of one character would
+        // be a string, and the arithmetic of the varint needs the number.
+        set byte = strings::char::at(input offset)
         if byte_count == 9 && (byte & 127) != 0 { return -1 }
         set offset = offset + 1
         set byte_count = byte_count + 1
@@ -115,51 +119,51 @@ pub fn is::valid::utf8: (value :&str) :bool {
     set offset = 0 mut
     set byte_length = strings::len(value)
     while offset < byte_length {
-        set first_byte = strings::substr(value offset 1)
+        set first_byte = strings::char::at(value offset)
         if first_byte >= 0 && first_byte <= 127 {
             set offset = offset + 1
         } elif first_byte >= 194 && first_byte <= 223 {
             if offset + 1 >= byte_length { return false }
-            set second_byte = strings::substr(value offset + 1 1)
+            set second_byte = strings::char::at(value offset + 1)
             if second_byte < 128 || second_byte > 191 { return false }
             set offset = offset + 2
         } elif first_byte == 224 {
             if offset + 2 >= byte_length { return false }
-            set second_byte = strings::substr(value offset + 1 1)
-            set third_byte = strings::substr(value offset + 2 1)
+            set second_byte = strings::char::at(value offset + 1)
+            set third_byte = strings::char::at(value offset + 2)
             if second_byte < 160 || second_byte > 191 || third_byte < 128 || third_byte > 191 { return false }
             set offset = offset + 3
         } elif (first_byte >= 225 && first_byte <= 236) || (first_byte >= 238 && first_byte <= 239) {
             if offset + 2 >= byte_length { return false }
-            set second_byte = strings::substr(value offset + 1 1)
-            set third_byte = strings::substr(value offset + 2 1)
+            set second_byte = strings::char::at(value offset + 1)
+            set third_byte = strings::char::at(value offset + 2)
             if second_byte < 128 || second_byte > 191 || third_byte < 128 || third_byte > 191 { return false }
             set offset = offset + 3
         } elif first_byte == 237 {
             if offset + 2 >= byte_length { return false }
-            set second_byte = strings::substr(value offset + 1 1)
-            set third_byte = strings::substr(value offset + 2 1)
+            set second_byte = strings::char::at(value offset + 1)
+            set third_byte = strings::char::at(value offset + 2)
             if second_byte < 128 || second_byte > 159 || third_byte < 128 || third_byte > 191 { return false }
             set offset = offset + 3
         } elif first_byte == 240 {
             if offset + 3 >= byte_length { return false }
-            set second_byte = strings::substr(value offset + 1 1)
-            set third_byte = strings::substr(value offset + 2 1)
-            set fourth_byte = strings::substr(value offset + 3 1)
+            set second_byte = strings::char::at(value offset + 1)
+            set third_byte = strings::char::at(value offset + 2)
+            set fourth_byte = strings::char::at(value offset + 3)
             if second_byte < 144 || second_byte > 191 || third_byte < 128 || third_byte > 191 || fourth_byte < 128 || fourth_byte > 191 { return false }
             set offset = offset + 4
         } elif first_byte >= 241 && first_byte <= 243 {
             if offset + 3 >= byte_length { return false }
-            set second_byte = strings::substr(value offset + 1 1)
-            set third_byte = strings::substr(value offset + 2 1)
-            set fourth_byte = strings::substr(value offset + 3 1)
+            set second_byte = strings::char::at(value offset + 1)
+            set third_byte = strings::char::at(value offset + 2)
+            set fourth_byte = strings::char::at(value offset + 3)
             if second_byte < 128 || second_byte > 191 || third_byte < 128 || third_byte > 191 || fourth_byte < 128 || fourth_byte > 191 { return false }
             set offset = offset + 4
         } elif first_byte == 244 {
             if offset + 3 >= byte_length { return false }
-            set second_byte = strings::substr(value offset + 1 1)
-            set third_byte = strings::substr(value offset + 2 1)
-            set fourth_byte = strings::substr(value offset + 3 1)
+            set second_byte = strings::char::at(value offset + 1)
+            set third_byte = strings::char::at(value offset + 2)
+            set fourth_byte = strings::char::at(value offset + 3)
             if second_byte < 128 || second_byte > 143 || third_byte < 128 || third_byte > 191 || fourth_byte < 128 || fourth_byte > 191 { return false }
             set offset = offset + 4
         } else {
