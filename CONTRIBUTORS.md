@@ -73,3 +73,11 @@ the tool to the platform layer of Mire, which is the API the compiler
 publishes under `mire::pal`, and the fix of the crash of the resolution of
 the dependencies, which left the lockfile of a project in a state that the
 next build could not read.
+
+The review found two faults in the protocol module of the tool, and they
+were fixed in the same round: the varint decoder and the UTF-8 validator
+read a slice of one character where they needed the byte at an offset, so
+the module did not compile against the compiler that checks the language;
+and the structs that carry a decoded message had private fields, which the
+same compiler keeps private to the module that declares them. The fields of
+the decoded messages are public now.
