@@ -34,9 +34,9 @@ answers for it.
 
 | Maintainer | GitHub | Address | Commits in this repository |
 |---|---|---|---|
-| Shukensha-sys | [@Shukensha-sys](https://github.com/Shukensha-sys) | `182382533+Shukensha-sys@users.noreply.github.com` | 107 |
+| Shukensha-sys | [@Shukensha-sys](https://github.com/Shukensha-sys) | `182382533+Shukensha-sys@users.noreply.github.com` | 109 |
 | Evelynx-Dev | [@Evelynx-Dev](https://github.com/Evelynx-Dev) | `249654264+Evelynx-Dev@users.noreply.github.com` | 80 |
-| GibbyVi | [@GibbyVi](https://github.com/GibbyVi) | `182381076+GibbyVi@users.noreply.github.com` | 35 |
+| GibbyVi | [@GibbyVi](https://github.com/GibbyVi) | `182381076+GibbyVi@users.noreply.github.com` | 38 |
 
 The counts are the commits of each maintainer in the whole history of the
 repository, all branches. The names are spelled in several ways in the
