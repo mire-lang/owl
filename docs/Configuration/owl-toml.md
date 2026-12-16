@@ -1,7 +1,7 @@
 # `owl.toml` project configuration
 
 This is the reference for the project manifest read by Owl. `owl new NAME`
-creates only `NAME/{src/main.mr,bin/,owl.toml}`. It deliberately does not create
+creates only `NAME/{src/main.mire,bin/,owl.toml}`. It deliberately does not create
 tests, documentation, dependency declarations, or language-specific tooling;
 the project developer chooses and maintains those.
 
@@ -19,7 +19,6 @@ duplicate keys. Dependency tables use the inline form shown below.
 name = "sample"
 version = "0.1.0"
 description = ""
-entry = "src/main.mr"
 
 [build]
 compiler = "mire"
@@ -36,8 +35,9 @@ cache = "bin/.cache"
 ```
 
 The `tests` path is configuration only: Owl does not create that directory.
-Create it when you add tests. `owl build` and `owl run` use `project.entry`;
-`owl test` scans the configured test directory.
+Create it when you add tests. `owl build` and `owl run` discover the project
+entry automatically; `owl test` scans the configured test directory and uses
+the same entry for its executable test configuration.
 
 ## `[project]`
 
@@ -46,7 +46,13 @@ Create it when you add tests. `owl build` and `owl run` use `project.entry`;
 | `name` | Project/package name. Required by project checks and publishing. |
 | `version` | Project version string. Required by project checks and publishing. |
 | `description` | Human-readable summary; recommended, but not required to build. |
-| `entry` | Mire source file built by default. Required by build/run/test; the generated project uses `src/main.mr`. |
+| `entry` | Optional Mire source file built by default. If omitted, Owl searches `src/main.mire`, `src/main.mr`, `main.mire`, then `main.mr`. An explicit path must exist. |
+| `input` | Legacy alias for `entry`; when both are set, `input` keeps its historical precedence. |
+
+An explicit positional source path overrides the manifest entry for `owl build`
+and `owl run`. Without one, `[project].input`, then `[project].entry`, then the
+conventional file search above is used. `owl test` uses that same resolved
+entry; its test files still come from `[paths].tests`.
 
 ## `[build]`
 

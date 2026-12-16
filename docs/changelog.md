@@ -1,3 +1,136 @@
+## [1.6.15] - 2026-12-07
+
+### Added
+- **`owl clean` is a command of its own.** It removes the build output
+  (`--bin`), the project caches (`--cache`) or both (`--all`), and reports
+  what it would remove unless `--yes` is given. `owl clean --cache` no longer
+  fails with `E0012`, and the flags it accepts are the ones it honours.
+- **`owl gc` audits the store the way it is laid out.** A versioned install
+  is `<pkg>@<ver>/` and the active version is the `<pkg>` symlink pointing at
+  it, so every install used to look like a working copy and was skipped. The
+  command now reports the broken, dangling, orphaned and stale entries, and
+  `--yes` removes what was reported.
+
+### Changed
+- **The public names are hierarchical.** Every public function and struct of
+  the package is now spelled with `::` between the parts of its name, and no
+  public name carries an underscore: `deps::used::names` was
+  `used_dep_names`, `lockfile::file::size` was `file_size`, and the command
+  entry points say which command they belong to. The rule is mechanical — each
+  `_` of a name became `::` — so a name says which namespace it belongs to and
+  a reader can find the rest of the family by the prefix. The declarations
+  keep the `::`; the compiler normalizes a call to the dotted form it emits.
+  The private module that carries the C ABI keeps its own spelling, because
+  those names are the ones the linker knows.
+- **The platform calls come from `mire::pal`.** The package declared the
+  symbols of the C platform layer, which the compiler no longer carries, so
+  it did not link. The calls reach the categories of the standard library by
+  their canonical path, the spelling that always names the category it means.
+- **The registry points at GitHub.** The local MOR follows the index of
+  `mire-lang/libs`, and the built-in registry names the branches that carry
+  the migration together with the commit each branch holds, so an install
+  gets the tree the entry describes.
+- **The manifest names the versions it builds against.** The dependencies
+  carry `kioto@3.1.1` and `mire@2.1.5-beta`, so the lockfile says which
+  version of the ecosystem the package was resolved against.
+- **A new project can take a dependency.** The manifest `owl new` writes
+  carries an empty `[dependencies]` section, and `owl load <name> --path
+  <path>` writes a local dependency into it.
+
+### Fixed
+- **Owl's own files are written by path.** The platform layer refuses an
+  absolute child path, because the path would tell the kernel to ignore the
+  root and turn the capability into a filesystem-wide handle. Every write
+  into the store was refused, and `owl reg sync` stored nothing without
+  saying so.
+- **The version of the compiler is trimmed before it is written.** The line
+  break of the report ended up inside a quoted TOML value in `meta.toml`,
+  which stopped the file from being TOML.
+- **The crypto module of Owl keeps the short name.** It asked for the same
+  short name as Kioto's crypto module, and the first module loaded keeps it,
+  so the calls reached Kioto's module instead of Owl's.
+- **The lookup of a package in the registry reads the content it fetched.**
+
+## [1.6.14] - 2026-12-04
+
+### Added
+- **`owl load <name> --path <path>`** writes a local dependency into the
+  manifest. A path and a version are two answers to one question, so asking
+  for both is refused; a dependency already in the manifest is refused too.
+  A path with a newline or a quote is rejected because it cannot be written
+  as one manifest line.
+
+### Changed
+- `owl build`, `owl run`, and `owl test` discover a conventional entry point
+  when `[project].input` and `[project].entry` are absent. Existing explicit
+  entries and the legacy `input` alias retain their precedence.
+- `owl <command> --help` displays command-specific usage; `owl test --runtime`
+  is accepted and applied through the normalized Mire test configuration.
+- Protocol encoders join encoded field chunks once to reduce copying for
+  messages with repeated fields. Wire format remains unchanged.
+
+### Fixed
+- Pathless project builds and runs now reach the compiler after resolving the
+  default entry point.
+- **A new project can take a dependency.** The manifest `owl new` writes
+  carries an empty `[dependencies]` section, so `owl load` has somewhere to
+  write the dependency it adds.
+- **The allowlist names the symbols this package reaches.** It now covers the
+  package's own `util` module and the libsodium calls behind the key
+  categories.
+- **The built-in registry names the branches that carry the migrated code**,
+  and the SQLite entry pins the commit whose native settings link.
+- **A comment inside a TOML array no longer swallows the names that follow
+  it**, so an allowlist written with comments keeps every name.
+
+## [1.6.13] - 2026-11-25
+
+### Changed
+- **Source tree moved from `code/` to `src/`.** `owl.toml` declares
+  `sources = "src"` and `entry = "src/main.mire"`, and every internal `load!`
+  path uses `/src/...`. A build that pinned the old `code/` path must update
+  its generated config.
+- **New compiler flags are forwarded.** `owl build/run/check` accept `--link`,
+  `-H/--hash`, `--link-dir`, `--bundle`, `--error-format`, `--message-format`
+  and `--color`.
+- **Dependency paths resolve through symlinks.** Package validation uses
+  `fs::unrestricted`, so libraries installed under `~/.owl/libs` are found even
+  when that directory is a symlink.
+
+### Fixed
+- **Multi-dependency validation no longer crashes.** Nested protocol fields are
+  checked through raw field reads and sequential validator calls, avoiding the
+  struct-string codegen bug and duplicate temporary cleanup.
+- **Protocol CI is reproducible.** The job installs `tcc`/`libtcc-dev`, builds
+  Avenys from the checked-out `avenys-src`, and no longer copies a nonexistent
+  `testlib` directory.
+
+## [1.6.12] - 2026-11-12
+
+### Fixed
+- Release validation now uses immutable Kioto and Mire stdlib revisions compatible with Owl's test suite.
+- Manual workflow runs validate the manifest version without trying to publish a GitHub release.
+
+## [1.6.11] - 2026-11-12
+
+### Fixed
+- Release builds use the Kioto and Mire stdlib tags declared by Owl instead of incompatible rolling branches.
+
+## [1.6.10] - 2026-11-12
+
+### Fixed
+- Dependency validation now makes independent owned copies of each path value before cleanup, avoiding double frees in optimized ARM builds.
+
+## [1.6.9] - 2026-11-12
+
+### Fixed
+- Dependency diagnostics now validate each package in a separate call frame. This avoids duplicate temporary-string cleanup when checking projects with several dependencies, including optimized ARM builds.
+- The Owl release workflow runs the complete Owl suite on each release target before packaging its binary.
+
+### Changed
+- Release validation resolves dependencies in a separate command, checks them, and runs the suite for the target architecture. This keeps clean-checkout failures attributable to the relevant stage.
+- `owl test` takes its target from `OWL_TEST_TARGET` or its CLI option, writes it into the Mire test configuration, and does not forward the Owl-only flag to Mire.
+
 ## [1.6.2] - 2026-11-10
 
 ### Added

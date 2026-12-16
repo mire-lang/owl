@@ -42,7 +42,7 @@ owl reg sync
 or
 
 ```bash
-owl reg sync_one <path>
+owl reg sync::one <path>
 ```
 
 ### Registry Validation v1.1.0

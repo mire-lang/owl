@@ -10,11 +10,11 @@
 
 ## Owl v1.3.0 Release Notes
 
-- **CLI flag validation fixed** — `owl build -d`, `owl build --debug`, `owl build -O`, `owl build -B`, `owl run -d`, `owl run --debug`, `owl run -R`, `owl test --release`, `owl test -j` and other flags that `build::compile()`/`test_config()` already handled were rejected by `args::allowed_flags()` with `E0012: Unknown flag`. All flags the compiler supports are now declared.
+- **CLI flag validation fixed** — `owl build -d`, `owl build --debug`, `owl build -O`, `owl build -B`, `owl run -d`, `owl run --debug`, `owl run -R`, `owl test --release`, `owl test -j` and other flags that `build::compile()`/`test::config()` already handled were rejected by `args::allowed::flags()` with `E0012: Unknown flag`. All flags the compiler supports are now declared.
 - **`owl load <name> [version]` implemented** — adds a dependency to `[dependencies]` in `owl.toml`. Without a version it uses a local path `~/.owl/libs/<name>`; with a version it declares a versioned registry dependency. Follow with `owl install`.
 - **Version unified** — README, `owl.toml`, and the fallback constant all report `v1.3.0`.
-- **`owl info`** now resolves the compiler through `util::compiler_cmd()` (honoring `owl.toml [build] compiler` and `MIRE_COMPILER`) instead of hardcoding `mire`.
-- **`owl new` template** uses `code/main.mire`, `pub fn main: ()`, and `[paths] sources = "code"`, matching the codebase convention.
+- **`owl info`** now resolves the compiler through `util::compiler::cmd()` (honoring `owl.toml [build] compiler` and `MIRE_COMPILER`) instead of hardcoding `mire`.
+- **`owl new` template** uses `src/main.mire`, `pub fn main: ()`, and `[paths] sources = "src"`, matching the codebase convention.
 
 ## Global flags
 
@@ -28,8 +28,13 @@
 ### `owl build`
 
 ```bash
-owl build [-B <file>] [-d|--debug|-r|--release] [-O <n>] [--lib-dir <path>] [--no-analysis-cache]
+owl build [<file>] [-B <file>] [-d|--debug|-r|--release] [-O <n>] [--lib-dir <path>] [--no-analysis-cache]
 ```
+
+When `<file>` is omitted, Owl uses `[project].input` or `[project].entry` from
+`owl.toml`; if neither is set, it searches `src/main.mire`, `src/main.mr`,
+`main.mire`, and `main.mr` in that order. The same default applies to `owl run`
+and to the executable configuration used by `owl test`.
 
 - `-B <file>` — Build the specified file (same as positional argument)
 - `-d`, `--debug` — Debug build profile (opt-level 0)
@@ -53,7 +58,7 @@ owl run [-R <file>] [-d|--debug|-r|--release] [-O <n>] [-- <args>]
 ## `owl test`
 
 ```bash
-owl test [-T <file>] [--release|-r] [--debug|-d] [--opt-level|-O <n>] [--jobs|-j <n>] [--no-run] [--verbose|-v] [--log] [--no-warn] [--no-categorize] [--cache] [--cache-dir <path>] [--lib-dir|-L <path>] [--config <file>] [--target <triple>] [--runtime <tier>]
+owl test [<file|dir>] [--release|-r] [--debug|-d] [--opt-level|-O <n>] [--jobs|-j <n>] [--no-run] [--verbose|-v] [--log] [--no-warn] [--no-categorize] [--cache] [--cache-dir <path>] [--lib-dir|-L <path>] [--config <file>] [--target <triple>] [--runtime <tier>]
 ```
 
 - `-T <file>` — Test file or directory
@@ -81,7 +86,7 @@ Scaffold a new project:
 <Name>/
   owl.toml
   bin/
-  code/
+  src/
     main.mire
 ```
 
@@ -103,11 +108,19 @@ Build metrics.
 
 ## Package commands
 
-### `owl load <name> [version]`
+### `owl load <name> [version] [--path <path>]`
 
 Add a dependency to `[dependencies]` in `owl.toml`. Without a version, uses a
 local path `~/.owl/libs/<name>`. With a version, declares a versioned registry
-dependency. Run `owl install` afterward to resolve and install.
+dependency. Run `owl install` afterward to resolve and install. To use a local
+sibling library from `token/`, pass its path explicitly:
+
+```bash
+owl load blu --path ../blu
+owl install
+```
+
+This edits `token/owl.toml`; it does not copy the library.
 
 ### `owl install <name> [ver]`
 
