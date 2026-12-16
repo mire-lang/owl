@@ -35,7 +35,7 @@ answers for it.
 | Maintainer | GitHub | Address | Commits in this repository |
 |---|---|---|---|
 | Shukensha-sys | [@Shukensha-sys](https://github.com/Shukensha-sys) | `182382533+Shukensha-sys@users.noreply.github.com` | 111 |
-| Evelynx-Dev | [@Evelynx-Dev](https://github.com/Evelynx-Dev) | `249654264+Evelynx-Dev@users.noreply.github.com` | 81 |
+| Evelynx-Dev | [@Evelynx-Dev](https://github.com/Evelynx-Dev) | `249654264+Evelynx-Dev@users.noreply.github.com` | 82 |
 | GibbyVi | [@GibbyVi](https://github.com/GibbyVi) | `182381076+GibbyVi@users.noreply.github.com` | 38 |
 
 The counts are the commits of each maintainer in the whole history of the
@@ -81,3 +81,11 @@ the module did not compile against the compiler that checks the language;
 and the structs that carry a decoded message had private fields, which the
 same compiler keeps private to the module that declares them. The fields of
 the decoded messages are public now.
+
+The package was also given a workflow of its own, so that a change in the
+compiler that breaks it is caught by the repository and not by a user: the
+workflow builds the compiler, compiles the two libraries the package is
+built against, builds the package with that compiler and runs its suite
+against the same libraries. The five commands of the uninstaller were in
+one block, so the copy button of the rendered page copied all of them; each
+command is a block of its own now, with the name of the command above it.
