@@ -1,0 +1,166 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, fix/owl-dependency-resolve-segfault]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build Owl and test it against the libraries
+    runs-on: ubuntu-24.04
+    env:
+      # The compiler looks for the runtime next to itself, but the variable
+      # names the one this job built, so the tests link against the runtime
+      # of the compiler that built them and not against another one.
+      MIRE_RUNTIME_DIR: /usr/local/lib/mire
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            wget ca-certificates pkg-config build-essential gcc g++ make \
+            libsodium-dev zlib1g-dev libzstd-dev libarchive-dev tcc libtcc-dev
+          wget -qO- https://apt.llvm.org/llvm.sh | sudo bash -s -- 23
+          sudo apt-get install -y -qq \
+            llvm-23 llvm-23-tools clang-23 lld-23
+          echo "/usr/lib/llvm-23/bin" >> "$GITHUB_PATH"
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+
+      # The compiler is built here and not taken from a release: the package
+      # is written in Mire, so a change in the compiler has to be able to
+      # break the build of the package, and the build has to say so.
+      - name: Check out Avenys (the Mire compiler)
+        uses: actions/checkout@v4
+        with:
+          repository: mire-lang/Avenys-rust
+          ref: migrate/pal-to-mire
+          path: avenys-src
+
+      - name: Build the Mire compiler
+        working-directory: avenys-src
+        run: cargo build --locked --release -j 2
+
+      # The compiler and the runtime are installed together. A compiler that
+      # finds another runtime fails at the link with an undefined symbol, and
+      # the failure says nothing about the package.
+      - name: Install the compiler and the runtime it was built with
+        run: |
+          sudo install -m 0755 avenys-src/target/release/mire /usr/local/bin/mire
+          sudo mkdir -p /usr/local/lib/mire
+          sudo cp -r avenys-src/src/runtime /usr/local/lib/mire/runtime
+          mire --version
+
+      # The standard library comes from the branch that carries the namespace
+      # rule (pull request 7), and Kioto from the branch that calls the
+      # platform layer of the standard library instead of the runtime
+      # (pull request 5).
+      - name: Check out the standard library
+        uses: actions/checkout@v4
+        with:
+          repository: mire-lang/mire-lib
+          ref: feature/pal-handle-table
+          path: mire-src
+
+      - name: Check out Kioto
+        uses: actions/checkout@v4
+        with:
+          repository: mire-lang/Kioto
+          ref: Kioto-V3.0.0
+          path: kioto-src
+
+      - name: Lay the libraries out where the manifest names them
+        run: |
+          mkdir -p "$HOME/.owl/libs"
+          cp -a mire-src "$HOME/.owl/libs/mire"
+          cp -a kioto-src "$HOME/.owl/libs/kioto"
+
+      # The package is built against these two libraries, so they are
+      # compiled here as well: a change in the compiler that breaks a
+      # library is caught by this workflow instead of by the build of a user.
+      # Both are built twice, as a shared object and as a static archive,
+      # because the two are different paths in the compiler.
+      - name: Compile the libraries
+        run: |
+          mkdir -p /tmp/owl-libraries/kioto /tmp/owl-libraries/mire
+          mire build "$GITHUB_WORKSPACE/kioto-src/src/mod.mr" \
+            --artifact shared --output /tmp/owl-libraries/kioto/kioto.so \
+            --lib-dir "$HOME/.owl/libs"
+          mire build "$GITHUB_WORKSPACE/kioto-src/src/mod.mr" \
+            --artifact static --output /tmp/owl-libraries/kioto/kioto.a \
+            --lib-dir "$HOME/.owl/libs"
+          mire build "$GITHUB_WORKSPACE/mire-src/src/lib.mire" \
+            --artifact shared --output /tmp/owl-libraries/mire/mire.so \
+            --lib-dir "$HOME/.owl/libs"
+          mire build "$GITHUB_WORKSPACE/mire-src/src/lib.mire" \
+            --artifact static --output /tmp/owl-libraries/mire/mire.a \
+            --lib-dir "$HOME/.owl/libs"
+
+      # The manifest is read instead of mirrored by hand: Owl 1.6.2 used
+      # code/ and the rename to src/ must not require a second change here.
+      - name: Generate the compiler config for the Owl build
+        run: |
+          owl_version=$(sed -n 's/^version = "\(.*\)"/\1/p' owl.toml | head -1)
+          owl_entry=$(sed -n 's/^entry = "\(.*\)"/\1/p' owl.toml | head -1)
+          if [ -z "$owl_version" ] || [ -z "$owl_entry" ]; then
+            echo "owl.toml is missing [project] version or entry" >&2
+            exit 1
+          fi
+          echo "OWL_ENTRY=$owl_entry" >> "$GITHUB_ENV"
+          # The config is written outside the tree: `native/mire-config.toml`
+          # is a fixture that is checked in, and this job does not change it.
+          cat > "$RUNNER_TEMP/owl-mire-config.toml" <<EOF
+          [project]
+          name = "owl"
+          version = "$owl_version"
+          entry = "$owl_entry"
+
+          [build]
+          profile = "release"
+          opt-level = 3
+          artifact = "bin"
+          runtime = "minimal"
+          target = "x86_64-unknown-linux-gnu"
+
+          [paths]
+          bin = "$GITHUB_WORKSPACE/bin"
+          cache = "/tmp/owl-archive-cache"
+
+          [cfg]
+          libs = []
+          sources = []
+          link-dirs = []
+          cflags = []
+          EOF
+
+      - name: Build owl
+        run: |
+          mire build "$OWL_ENTRY" --release -O3 --no-analysis-cache \
+            --config "$RUNNER_TEMP/owl-mire-config.toml" --lib-dir "$HOME/.owl/libs"
+
+      # The suite is run with the compiler that built the package, against
+      # the libraries of the store, so a change in any of the three is
+      # caught here. The tests that build a project need the compiler on the
+      # path and the package itself, and both are named.
+      - name: Test owl
+        run: |
+          chmod +x bin/main
+          ./bin/main -V
+          export OWL_BIN="$GITHUB_WORKSPACE/bin/main"
+          export MIRE_COMPILER="/usr/local/bin/mire"
+          mire test tests --lib-dir "$HOME/.owl/libs" --cache-dir /tmp/owl-tests-cache
+
+      - name: Upload the owl artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: owl-linux-x86_64
+          path: bin/main
+          retention-days: 7
