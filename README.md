@@ -45,14 +45,21 @@ instead of a later `llvm-sys` linker failure.
 
 To completely remove Owl, the Mire compiler, libraries, and configuration:
 
+Interactive uninstall (prompts for confirmation):
+
 ```bash
-# Interactive uninstall (prompts for confirmation)
 curl -fsSL https://raw.githubusercontent.com/mire-lang/Avenys-rust/main/install/uninstall.sh | sh
+```
 
-# Force uninstall everything without prompts
+Force uninstall everything without prompts:
+
+```bash
 curl -fsSL https://raw.githubusercontent.com/mire-lang/Avenys-rust/main/install/uninstall.sh | sh -s -- --force
+```
 
-# Dry run to see what would be removed
+Dry run to see what would be removed:
+
+```bash
 curl -fsSL https://raw.githubusercontent.com/mire-lang/Avenys-rust/main/install/uninstall.sh | sh -s -- --dry-run
 ```
 
